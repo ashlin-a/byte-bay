@@ -12,13 +12,17 @@ import auditEventsRouter from './modules/audit-events/audit-events.routes.js';
 
 const app: Application = express();
 
-// Better Auth handler MUST be mounted before express.json()
+// Custom auth routes first — must precede toNodeHandler so these paths
+// aren't swallowed by the Better Auth wildcard. Each route adds express.json()
+// inline since global body parsing comes after toNodeHandler.
+app.use('/api/auth', authRouter);
+
+// Better Auth wildcard — handles sign-in, sign-out, token, jwks, etc.
+// Must come before global express.json() so it can read the raw body.
 app.all('/api/auth/{*any}', toNodeHandler(auth));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/folders', foldersRouter);
 app.use('/api/files', filesRouter);

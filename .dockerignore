@@ -20,9 +20,6 @@ build
 .env.*
 !.env.example
 
-# Drizzle metadata
-drizzle/meta
-
 # Logs
 *.log
 logs

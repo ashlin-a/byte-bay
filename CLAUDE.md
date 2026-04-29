@@ -61,6 +61,7 @@ Every feature module under `apps/api/src/modules/[feature]/` must contain exactl
 - Controllers must use strongly typed `Request<Params, ResBody, ReqBody>` generics.
 - Services must never import or reference Express `Request` or `Response`.
 - No `ts-node`, `nodemon`, or `tsc` for dev — use `bun --hot`.
+- `[feature].interfaces.ts` owns all Zod schemas and inferred input types for that module. Use `ZodType` (not deprecated `ZodSchema`) and `z.email()` top-level (not `z.string().email()`).
 
 Global API layout:
 
@@ -69,7 +70,7 @@ apps/api/src/
   config/
     database.ts — Drizzle db instance (postgres.js driver)
     auth.ts     — Better Auth instance (betterAuth + drizzleAdapter)
-  middlewares/  — auth, error handler, etc.
+  middlewares/  — auth, error handler, validate (Zod), etc.
   utils/        — pure helper functions
   modules/      — one subdirectory per domain feature
   app.ts        — Express app setup + route mounting
@@ -78,13 +79,35 @@ apps/api/src/
 
 ## Authentication
 
-Better Auth (`better-auth` v1.6.9) handles all `/api/auth/*` routes.
+Better Auth (`better-auth` v1.6.9) handles `/api/auth/*` native routes. Custom auth routes live in the `auth` module.
+
+**Route ordering in `app.ts` is critical — do not change:**
+
+```typescript
+app.use('/api/auth', authRouter); // 1. custom routes FIRST
+app.all('/api/auth/{*any}', toNodeHandler(auth)); // 2. Better Auth wildcard
+app.use(express.json()); // 3. global body parsing
+```
+
+Custom routes must precede `toNodeHandler` or the wildcard swallows them (404). Because `express.json()` is after `toNodeHandler`, routes that parse a body must add it inline:
+
+```typescript
+router.post(
+  '/sign-up',
+  express.json(),
+  validate(signUpSchema),
+  authController.signUp,
+);
+```
+
+**Drizzle adapter** requires explicit schema: `drizzleAdapter(db, { provider: 'pg', schema: { user, session, account, verification, jwks } })` — omitting `schema` causes "model not found" at runtime.
 
 - **Server config:** `apps/api/src/config/auth.ts`
-- **Handler:** mounted in `app.ts` as `app.all('/api/auth/{*any}', toNodeHandler(auth))` — must come **before** `express.json()` or requests hang
 - **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here
 - **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
-- **Better Auth tables** (`user`, `session`, `account`, `verification`) are separate from the domain `users` module table
+- **Better Auth tables** (`user`, `session`, `account`, `verification`, `jwks`) — schema in `src/modules/auth/auth.schema.ts`
+- **Custom routes:** `POST /api/auth/sign-up` (Zod validated), `GET /api/auth/me` (requireAuth)
+- **Native routes (toNodeHandler):** `/sign-in/email`, `/sign-out`, `/token`, `/jwks`
 
 ## Docker
 
@@ -111,7 +134,8 @@ Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both buil
 ## Key Conventions
 
 - **Module system:** ES modules throughout (`"type": "module"` in all `package.json`s). Use `.js` extensions in TypeScript imports when targeting NodeNext.
-- **TypeScript:** Strict mode + `noUncheckedIndexedAccess` everywhere. Base config is in `packages/typescript-config/base.json`.
+- **TypeScript:** Strict mode + `noUncheckedIndexedAccess` everywhere. Base config is in `packages/typescript-config/base.json`. The API overrides `declaration: false` / `declarationMap: false` — it's an app, not a library.
+- **Zod v4:** Use `z.email()` top-level (not `z.string().email()`). Use `ZodType` (not `ZodSchema`). Shared `validate` middleware lives in `src/middlewares/validate.ts`.
 - **Path alias:** `@/*` maps to `./src/*` in the client app.
 - **Formatting:** Prettier enforced via pre-commit hook (single quotes, 2-space indent, trailing commas, 80-char width).
 - **Pre-commit:** Husky runs `bun lint` then `lint-staged` (Prettier on staged files) before every commit.

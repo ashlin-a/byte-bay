@@ -14,6 +14,7 @@
 | Backend                   | Express 5 + TypeScript + Bun                          |
 | Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/) |
 | Authentication            | [Better Auth](https://better-auth.com/)               |
+| Validation                | [Zod v4](https://zod.dev/)                            |
 | Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged  |
 
 ## Project Structure
@@ -135,6 +136,27 @@ The API follows a **Feature-Based (Domain-Driven) architecture**. Every module u
 | `[feature].service.ts`    | Business logic + DB queries          |
 
 Scaffolded modules: `auth`, `users`, `folders`, `files`, `file-versions`, `shared-links`, `audit-events`.
+
+### Validation
+
+Request bodies are validated with **Zod v4** via a shared `validate` middleware:
+
+```typescript
+router.post('/sign-up', validate(signUpSchema), authController.signUp);
+```
+
+Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input types.
+
+## Auth Endpoints
+
+| Method | Path                      | Auth     | Description                  |
+| ------ | ------------------------- | -------- | ---------------------------- |
+| POST   | `/api/auth/sign-up`       | Public   | Register — validated by Zod  |
+| POST   | `/api/auth/sign-in/email` | Public   | Sign in (Better Auth native) |
+| POST   | `/api/auth/sign-out`      | Required | Sign out                     |
+| GET    | `/api/auth/me`            | Required | Current session              |
+| GET    | `/api/auth/token`         | Required | Exchange session for JWT     |
+| GET    | `/api/auth/jwks`          | Public   | JWKS endpoint (JWT plugin)   |
 
 ## Git Workflow
 
