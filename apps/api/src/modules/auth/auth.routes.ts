@@ -1,13 +1,9 @@
-import express, { Application, Response, Request } from 'express';
+import { Router } from 'express';
+import * as authController from './auth.controller.js';
 
-const app: Application = express();
+const router: Router = Router();
 
-const port: number = parseInt(<string>process.env.PORT, 10) || 3000;
+router.post('/register', authController.register);
+router.post('/login', authController.login);
 
-app.get('/', (_req, _res) => {
-  _res.send('Hello');
-});
-
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}/`);
-});
+export default router;
