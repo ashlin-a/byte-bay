@@ -1,24 +1,12 @@
 import { NextFunction, Request, Response } from 'express';
 
-export const register = async (
+export const me = async (
   _req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ): Promise<void> => {
   try {
-    // TODO
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const login = async (
-  _req: Request,
-  _res: Response,
-  next: NextFunction,
-): Promise<void> => {
-  try {
-    // TODO
+    res.status(200).json({ success: true, data: res.locals['session'] });
   } catch (error) {
     next(error);
   }
