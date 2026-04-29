@@ -86,6 +86,28 @@ Better Auth (`better-auth` v1.6.9) handles all `/api/auth/*` routes.
 - **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
 - **Better Auth tables** (`user`, `session`, `account`, `verification`) are separate from the domain `users` module table
 
+## Docker
+
+Build and run the full stack:
+
+```bash
+docker compose up --build
+```
+
+Run migrations after first boot:
+
+```bash
+docker compose exec api bun run db:migrate
+```
+
+| Service  | Container port | Host port |
+| -------- | -------------- | --------- |
+| postgres | 5432           | 5432      |
+| api      | 3000           | 3000      |
+| client   | 80             | 80        |
+
+Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` is overridden in `docker-compose.yml` to point at the `postgres` service hostname instead of `localhost`.
+
 ## Key Conventions
 
 - **Module system:** ES modules throughout (`"type": "module"` in all `package.json`s). Use `.js` extensions in TypeScript imports when targeting NodeNext.

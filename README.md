@@ -54,34 +54,48 @@ bun install
 
 ### Environment Variables
 
-Copy and fill in the env file for the API:
-
 ```bash
 cp apps/api/src/.env.example apps/api/src/.env
 ```
 
-Required variables in `apps/api/src/.env`:
+Fill in `apps/api/src/.env`:
 
 ```env
 PORT=3000
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay
-BETTER_AUTH_SECRET=<generate with: openssl rand -base64 32>
+BETTER_AUTH_SECRET=   # generate: openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
 ```
 
-### Database
+## Running the Project
 
-Start a local Postgres instance (Docker recommended), then run migrations:
+### With Docker (recommended)
+
+Starts postgres, API, and client together:
 
 ```bash
-cd apps/api
-bun run db:migrate
+docker compose up --build
 ```
 
-### Development
+Run migrations on first boot:
 
 ```bash
-bun dev
+docker compose exec api bun run db:migrate
+```
+
+| Service    | URL                   |
+| ---------- | --------------------- |
+| Client     | http://localhost:80   |
+| API        | http://localhost:3000 |
+| PostgreSQL | localhost:5432        |
+
+### Local Development
+
+Start a local Postgres instance, apply migrations, then:
+
+```bash
+bun run db:migrate   # from apps/api
+bun dev              # from repo root
 ```
 
 - Client: `http://localhost:5173`
