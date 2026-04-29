@@ -2,83 +2,131 @@
 
 > **Status:** 🛠️ Under Active Development
 
-**ByteBay** is a modern, high-performance cloud storage application (a Google Drive clone). It is built as a monorepo featuring a React frontend and an Express backend, orchestrated by Turborepo and powered entirely by the Bun runtime.
+**ByteBay** is a modern, high-performance cloud storage application (a Google Drive clone). Built as a Turborepo monorepo with a React frontend and an Express backend, powered entirely by the Bun runtime.
 
-## 🏗️ The Tech Stack
+## Tech Stack
 
-This project uses a unified, cutting-edge toolchain designed for maximum developer velocity and type safety:
+| Layer                     | Technology                                            |
+| ------------------------- | ----------------------------------------------------- |
+| Runtime & Package Manager | [Bun](https://bun.sh/)                                |
+| Monorepo Orchestration    | [Turborepo](https://turbo.build/)                     |
+| Frontend                  | React 19 + Vite 8 (SWC) + TypeScript                  |
+| Backend                   | Express 5 + TypeScript + Bun                          |
+| Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/) |
+| Authentication            | [Better Auth](https://better-auth.com/)               |
+| Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged  |
 
-- **Runtime & Package Manager:** [Bun](https://bun.sh/)
-- **Monorepo Orchestration:** [Turborepo](https://turbo.build/)
-- **Frontend:** React 19 + Vite 8 (Beta) + TypeScript
-- **Backend:** Express + TypeScript + Bun Native Runtime
-- **Shared Packages:** Custom UI components, ESLint 9 (Flat Config), and TS Configs
-- **Code Quality:** Husky and lint-staged (Prettier & ESLint strictly enforced on commit)
+## Project Structure
 
-## 📦 Project Structure
-
-```text
+```
 byte-bay/
 ├── apps/
-│   ├── api/                 # Express backend API
-│   └── client/              # React frontend application
-├── packages/
-│   ├── eslint-config/       # Shared ESLint rules
-│   ├── typescript-config/   # Shared tsconfig.json blueprints
-│   └── ui/                  # Shared React UI component library
-└── .husky/                  # Git hooks for automated code quality checks
-
+│   ├── api/        — Express 5 backend (:3000)
+│   │   └── src/
+│   │       ├── config/      — DB + auth config
+│   │       ├── middlewares/
+│   │       ├── utils/
+│   │       └── modules/     — feature modules (auth, users, files, folders, …)
+│   └── client/     — React 19 + Vite frontend (:5173)
+│       └── src/
+│           └── lib/         — auth client, shared utilities
+└── packages/
+    ├── eslint-config/       — shared ESLint flat configs
+    ├── typescript-config/   — shared tsconfig bases
+    └── ui/                  — shared React component library
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
-### 1. Prerequisites
+### Prerequisites
 
-Ensure you have [Bun](https://bun.sh/) installed on your machine:
+Install [Bun](https://bun.sh/):
 
 ```bash
-curl -fsSL [https://bun.sh/install](https://bun.sh/install) | bash
-
+curl -fsSL https://bun.sh/install | bash
 ```
 
-### 2. Installation
-
-Install all dependencies and link local workspaces from the root directory:
+### Installation
 
 ```bash
 bun install
-
 ```
 
-### 3. Development
+### Environment Variables
 
-Spin up both the Express API and the React Client simultaneously:
+Copy and fill in the env file for the API:
+
+```bash
+cp apps/api/src/.env.example apps/api/src/.env
+```
+
+Required variables in `apps/api/src/.env`:
+
+```env
+PORT=3000
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay
+BETTER_AUTH_SECRET=<generate with: openssl rand -base64 32>
+BETTER_AUTH_URL=http://localhost:3000
+```
+
+### Database
+
+Start a local Postgres instance (Docker recommended), then run migrations:
+
+```bash
+cd apps/api
+bun run db:migrate
+```
+
+### Development
 
 ```bash
 bun dev
-
 ```
 
-- The React app will be available at `http://localhost:5173`
-- The Express API will be available at `http://localhost:5001` (Note: the Vite dev server is configured to proxy `/api` requests automatically).
+- Client: `http://localhost:5173`
+- API: `http://localhost:3000`
+- Vite proxies all `/api/*` requests to the API automatically.
 
-## 🛠️ Available Commands
+## Commands
 
-Run these commands from the root directory:
+From the repo root:
 
-| Command      | Description                                                    |
-| ------------ | -------------------------------------------------------------- |
-| `bun dev`    | Starts all applications in watch mode via Turborepo            |
-| `bun build`  | Builds all applications and packages for production            |
-| `bun lint`   | Runs ESLint across the entire monorepo (uses Turbo caching)    |
-| `bun format` | Formats all supported files across the monorepo using Prettier |
+| Command           | Description                    |
+| ----------------- | ------------------------------ |
+| `bun dev`         | Start all apps in watch mode   |
+| `bun build`       | Build all apps and packages    |
+| `bun lint`        | Run ESLint across the monorepo |
+| `bun format`      | Format all files with Prettier |
+| `bun check-types` | Type-check all packages        |
 
-## 🛡️ Git Workflow & Code Quality
+From `apps/api`:
 
-This project uses **Husky** to enforce code quality standards. Every time you attempt to `git commit`, the following safety checks run automatically:
+| Command               | Description                      |
+| --------------------- | -------------------------------- |
+| `bun run db:generate` | Generate Drizzle migration files |
+| `bun run db:migrate`  | Apply migrations to the database |
+| `bun run db:studio`   | Open Drizzle Studio              |
 
-1. **lint-staged** identifies the specific files you changed.
-2. **ESLint** checks those files for logic errors (and auto-fixes what it can).
-3. **Prettier** ensures consistent formatting.
+## API Architecture
 
-If any check fails, the commit is aborted to keep the repository clean.
+The API follows a **Feature-Based (Domain-Driven) architecture**. Every module under `src/modules/[feature]/` contains exactly five files:
+
+| File                      | Responsibility                       |
+| ------------------------- | ------------------------------------ |
+| `[feature].schema.ts`     | Drizzle table definitions            |
+| `[feature].interfaces.ts` | Types inferred from schema + DTOs    |
+| `[feature].routes.ts`     | Route declarations + middleware only |
+| `[feature].controller.ts` | HTTP layer — delegates to service    |
+| `[feature].service.ts`    | Business logic + DB queries          |
+
+Scaffolded modules: `auth`, `users`, `folders`, `files`, `file-versions`, `shared-links`, `audit-events`.
+
+## Git Workflow
+
+Every `git commit` runs automatically:
+
+1. `bun lint` — ESLint across the repo
+2. `lint-staged` — Prettier on staged files
+
+Commit is aborted if any check fails.

@@ -14,7 +14,16 @@ All commands use `bun` and are run from the repo root unless noted.
 | `bun format`      | Format all files with Prettier   |
 | `bun check-types` | Type-check all packages          |
 
-To run commands for a single app, `cd` into `apps/api` or `apps/client` and run the same commands. The API uses `bun --hot src/index.ts` for hot reload; the client uses Vite.
+To run commands for a single app, `cd` into `apps/api` or `apps/client` and run the same commands. The API uses `bun --hot src/server.ts` for hot reload; the client uses Vite.
+
+Additional API commands (run from `apps/api`):
+
+| Command                                                             | Description                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------- |
+| `bun run db:generate`                                               | Generate Drizzle migration files                        |
+| `bun run db:migrate`                                                | Apply migrations to the database                        |
+| `bun run db:studio`                                                 | Open Drizzle Studio                                     |
+| `bunx @better-auth/cli@latest generate --config src/config/auth.ts` | Regenerate Better Auth schema after auth config changes |
 
 ## Architecture
 
@@ -57,13 +66,25 @@ Global API layout:
 
 ```
 apps/api/src/
-  config/       — DB connection (Drizzle), external clients
+  config/
+    database.ts — Drizzle db instance (postgres.js driver)
+    auth.ts     — Better Auth instance (betterAuth + drizzleAdapter)
   middlewares/  — auth, error handler, etc.
   utils/        — pure helper functions
   modules/      — one subdirectory per domain feature
-  app.ts        — Express app setup
+  app.ts        — Express app setup + route mounting
   server.ts     — entry point (app.listen)
 ```
+
+## Authentication
+
+Better Auth (`better-auth` v1.6.9) handles all `/api/auth/*` routes.
+
+- **Server config:** `apps/api/src/config/auth.ts`
+- **Handler:** mounted in `app.ts` as `app.all('/api/auth/{*any}', toNodeHandler(auth))` — must come **before** `express.json()` or requests hang
+- **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here
+- **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
+- **Better Auth tables** (`user`, `session`, `account`, `verification`) are separate from the domain `users` module table
 
 ## Key Conventions
 

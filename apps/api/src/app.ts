@@ -1,4 +1,6 @@
 import express, { Application } from 'express';
+import { toNodeHandler } from 'better-auth/node';
+import { auth } from './config/auth.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import authRouter from './modules/auth/auth.routes.js';
 import usersRouter from './modules/users/users.routes.js';
@@ -9,6 +11,9 @@ import sharedLinksRouter from './modules/shared-links/shared-links.routes.js';
 import auditEventsRouter from './modules/audit-events/audit-events.routes.js';
 
 const app: Application = express();
+
+// Better Auth handler MUST be mounted before express.json()
+app.all('/api/auth/{*any}', toNodeHandler(auth));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # Dependencies
 node_modules
 .pnp
@@ -14,6 +12,7 @@ node_modules
 
 # Testing
 coverage
+*.lcov
 
 # Turbo
 .turbo
@@ -21,21 +20,35 @@ coverage
 # Vercel
 .vercel
 
-# Build Outputs
+# Build outputs
 .next/
 out/
-build
-dist
+build/
+dist/
 
+# TypeScript
+*.tsbuildinfo
 
-# Debug
+# Drizzle
+drizzle/meta/
+
+# Logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Misc
+# Caches
+.eslintcache
+.cache
+
+# OS
 .DS_Store
 *.pem
 
-# Husky internal folder
+# IDE
+.idea
+.vscode
+
+# Husky internal
 .husky/_
