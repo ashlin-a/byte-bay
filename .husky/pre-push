@@ -1,0 +1,2 @@
+bun format:check
+cd apps/api && bun test

@@ -5,8 +5,10 @@
     "build": "bun build ./src/server.ts --outdir ./dist",
     "test": "bun test",
     "test:unit": "bun test src/modules/",
+    "test:integration": "bun test src/integration/",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",
+    "check-types": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -21,8 +23,10 @@
     "@types/bun": "latest",
     "@types/express": "^5.0.6",
     "@types/node": "^25.6.0",
+    "@types/supertest": "^7.2.0",
     "bun-types": "^1.3.13",
-    "drizzle-kit": "^0.31.10"
+    "drizzle-kit": "^0.31.10",
+    "supertest": "^7.2.2"
   },
   "peerDependencies": {
     "typescript": "^5"
