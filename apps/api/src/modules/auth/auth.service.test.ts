@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 // Mock DB before any import that transitively loads database.ts
-const mockWhere = mock(() => Promise.resolve([]));
+const mockWhere = mock<() => Promise<unknown[]>>(() => Promise.resolve([]));
 const mockFrom = mock(() => ({ where: mockWhere }));
 const mockDbSelect = mock(() => ({ from: mockFrom }));
 
@@ -9,7 +9,7 @@ mock.module('../../config/database.js', () => ({
   db: { select: mockDbSelect },
 }));
 
-const mockSignUpEmail = mock(async () => ({
+const mockSignUpEmail = mock<() => Promise<unknown>>(async () => ({
   user: { id: 'user-1', name: 'Test', email: 'test@example.com' },
 }));
 
@@ -54,7 +54,7 @@ describe('findUserByEmail', () => {
     const row = [{ id: '1', email: 'found@example.com' }];
     mockWhere.mockResolvedValueOnce(row);
     const result = await findUserByEmail('found@example.com');
-    expect(result).toEqual(row);
+    expect(result as unknown).toEqual(row);
   });
 });
 
@@ -122,6 +122,6 @@ describe('signUpUser', () => {
       email: 'new@example.com',
       password: 'password123',
     });
-    expect(result).toEqual(expected);
+    expect(result as unknown).toEqual(expected);
   });
 });
