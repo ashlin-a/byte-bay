@@ -1,0 +1,21 @@
+meta {
+  name: Me
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.user.email: isDefined
+}

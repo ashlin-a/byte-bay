@@ -1,0 +1,21 @@
+meta {
+  name: Get Download URL
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/files/{{fileId}}/download-url
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.url: isDefined
+}

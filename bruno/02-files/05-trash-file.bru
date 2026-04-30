@@ -1,0 +1,21 @@
+meta {
+  name: Trash File
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/files/{{fileId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.isTrashed: eq true
+}

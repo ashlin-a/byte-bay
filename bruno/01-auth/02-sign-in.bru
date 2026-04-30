@@ -1,0 +1,32 @@
+meta {
+  name: Sign In
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/sign-in/email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{testEmail}}",
+    "password": "password123"
+  }
+}
+
+script:post-response {
+  const header = res.headers['set-cookie'];
+  if (header) {
+    const raw = Array.isArray(header) ? header[0] : header;
+    const match = raw.match(/better-auth\.session_token=([^;]+)/);
+    if (match) bru.setVar('sessionCookie', match[1]);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.token: isDefined
+}
