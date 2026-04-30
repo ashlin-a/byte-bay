@@ -1,7 +1,115 @@
-import { eq } from 'drizzle-orm';
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { and, eq } from 'drizzle-orm';
+import { s3, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
+import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { filesTable } from './files.schema.js';
+import { InitiateUploadInput } from './files.interfaces.js';
 
-export const findByOwner = async (ownerId: string) => {
-  return db.select().from(filesTable).where(eq(filesTable.ownerId, ownerId));
+const PRESIGNED_TTL = 3600;
+
+export const initiateUpload = async (
+  input: InitiateUploadInput,
+  userId: string,
+) => {
+  return db.transaction(async (tx) => {
+    const [file] = await tx
+      .insert(filesTable)
+      .values({
+        ownerId: userId,
+        folderId: input.folderId ?? null,
+        name: input.name,
+        mimeType: input.mimeType ?? null,
+        sizeBytes: input.sizeBytes,
+      })
+      .returning();
+
+    const s3Key = `${userId}/${file!.id}/v1`;
+
+    const [version] = await tx
+      .insert(fileVersionsTable)
+      .values({
+        fileId: file!.id,
+        versionNumber: 1,
+        s3Key,
+        sizeBytes: input.sizeBytes,
+        mimeType: input.mimeType ?? null,
+        uploadedBy: userId,
+      })
+      .returning();
+
+    await tx
+      .update(filesTable)
+      .set({ currentVersionId: version!.id })
+      .where(eq(filesTable.id, file!.id));
+
+    const uploadUrl = await getSignedUrl(
+      s3,
+      new PutObjectCommand({
+        Bucket: S3_BUCKET,
+        Key: s3Key,
+        ContentType: input.mimeType,
+        ContentLength: input.sizeBytes,
+      }),
+      { expiresIn: PRESIGNED_TTL },
+    );
+
+    return { file: { ...file!, currentVersionId: version!.id }, uploadUrl };
+  });
+};
+
+export const getDownloadUrl = async (fileId: string, userId: string) => {
+  const [file] = await db
+    .select()
+    .from(filesTable)
+    .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)));
+
+  if (!file?.currentVersionId) return null;
+
+  const [version] = await db
+    .select()
+    .from(fileVersionsTable)
+    .where(eq(fileVersionsTable.id, file.currentVersionId));
+
+  if (!version) return null;
+
+  return getSignedUrl(
+    s3,
+    new GetObjectCommand({
+      Bucket: S3_BUCKET,
+      Key: version.s3Key,
+      ResponseContentDisposition: `attachment; filename="${file.name}"`,
+    }),
+    { expiresIn: PRESIGNED_TTL },
+  );
+};
+
+export const listFiles = async (userId: string, folderId?: string) => {
+  const conditions = [
+    eq(filesTable.ownerId, userId),
+    eq(filesTable.isTrashed, false),
+  ];
+  if (folderId) conditions.push(eq(filesTable.folderId, folderId));
+  return db
+    .select()
+    .from(filesTable)
+    .where(and(...conditions));
+};
+
+export const getFile = async (fileId: string, userId: string) => {
+  const [file] = await db
+    .select()
+    .from(filesTable)
+    .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)));
+  return file ?? null;
+};
+
+export const trashFile = async (fileId: string, userId: string) => {
+  const [file] = await db
+    .update(filesTable)
+    .set({ isTrashed: true })
+    .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)))
+    .returning();
+  return file ?? null;
 };

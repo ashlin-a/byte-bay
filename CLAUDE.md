@@ -70,6 +70,7 @@ apps/api/src/
   config/
     database.ts — Drizzle db instance (postgres.js driver)
     auth.ts     — Better Auth instance (betterAuth + drizzleAdapter)
+    s3.ts       — S3Client + S3_BUCKET export
   middlewares/  — auth, error handler, validate (Zod), etc.
   utils/        — pure helper functions
   modules/      — one subdirectory per domain feature
@@ -109,6 +110,14 @@ router.post(
 - **Custom routes:** `POST /api/auth/sign-up` (Zod validated), `GET /api/auth/me` (requireAuth)
 - **Native routes (toNodeHandler):** `/sign-in/email`, `/sign-out`
 
+## AWS S3
+
+S3 client config: `apps/api/src/config/s3.ts` — exports `s3` (S3Client) and `S3_BUCKET`. Required env vars: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`.
+
+**Upload flow:** `POST /api/files` creates DB records + returns a presigned PUT URL. Client uploads directly to S3 — API never proxies file bytes. S3 key pattern: `{userId}/{fileId}/v1`.
+
+**User ID type rule:** Better Auth user IDs are `text` (not UUID format). Any domain table column referencing a user must use `text(...)` with no `.references()` to `usersTable`. Enforce ownership in the service layer with `and(eq(table.ownerId, userId), ...)`. Get user ID in controllers from `res.locals['session'].user.id as string`.
+
 ## Docker
 
 Build and run the full stack:
@@ -117,10 +126,16 @@ Build and run the full stack:
 docker compose up --build
 ```
 
-Run migrations after first boot:
+Run migrations after first boot — **`bun run db:migrate` is unreliable in this project**. After `bun run db:generate`, apply each migration manually:
 
 ```bash
-docker compose exec api bun run db:migrate
+# 1. Apply SQL
+docker compose exec postgres psql -U postgres -d bytebay -f /dev/stdin < apps/api/drizzle/<migration>.sql
+# 2. Get hash
+openssl dgst -sha256 apps/api/drizzle/<migration>.sql | awk '{print $2}'
+# 3. Record hash
+docker compose exec postgres psql -U postgres -d bytebay -c \
+  "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('<hash>', $(date +%s)000);"
 ```
 
 | Service  | Container port | Host port |

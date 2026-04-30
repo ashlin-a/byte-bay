@@ -10,7 +10,6 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { filesTable } from '../files/files.schema.js';
-import { usersTable } from '../users/users.schema.js';
 
 export const fileVersionsTable = pgTable(
   'file_versions',
@@ -24,9 +23,7 @@ export const fileVersionsTable = pgTable(
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
     checksum: varchar('checksum', { length: 255 }),
     mimeType: varchar('mime_type', { length: 127 }),
-    uploadedBy: uuid('uploaded_by')
-      .notNull()
-      .references(() => usersTable.id),
+    uploadedBy: text('uploaded_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
