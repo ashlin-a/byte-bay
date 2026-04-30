@@ -6,13 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 All commands use `bun` and are run from the repo root unless noted.
 
-| Command           | Description                      |
-| ----------------- | -------------------------------- |
-| `bun dev`         | Start all apps in dev/watch mode |
-| `bun build`       | Build all apps and packages      |
-| `bun lint`        | Run ESLint across the monorepo   |
-| `bun format`      | Format all files with Prettier   |
-| `bun check-types` | Type-check all packages          |
+| Command            | Description                      |
+| ------------------ | -------------------------------- |
+| `bun dev`          | Start all apps in dev/watch mode |
+| `bun build`        | Build all apps and packages      |
+| `bun lint`         | Run ESLint across the monorepo   |
+| `bun format`       | Format all files with Prettier   |
+| `bun format:check` | Check formatting without writing |
+| `bun check-types`  | Type-check all packages          |
 
 To run commands for a single app, `cd` into `apps/api` or `apps/client` and run the same commands. The API uses `bun --hot src/server.ts` for hot reload; the client uses Vite.
 
@@ -20,6 +21,11 @@ Additional API commands (run from `apps/api`):
 
 | Command                                                             | Description                                             |
 | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| `bun test`                                                          | Run all tests (unit + integration)                      |
+| `bun run test:unit`                                                 | Unit tests only (`src/modules/`)                        |
+| `bun run test:integration`                                          | Integration tests only (`src/integration/`)             |
+| `bun run test:coverage`                                             | Tests with coverage report                              |
+| `bun run check-types`                                               | Type-check the API                                      |
 | `bun run db:generate`                                               | Generate Drizzle migration files                        |
 | `bun run db:migrate`                                                | Apply migrations to the database                        |
 | `bun run db:studio`                                                 | Open Drizzle Studio                                     |
@@ -189,6 +195,33 @@ RustFS is a local S3-compatible object storage for dev. Bucket must be created o
 
 Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` is overridden in `docker-compose.yml` to point at the `postgres` service hostname instead of `localhost`.
 
+## Testing
+
+Unit tests live alongside modules in `src/modules/`. Integration tests live in `src/integration/`.
+
+```
+apps/api/src/
+  modules/[feature]/
+    [feature].interfaces.test.ts  — Zod schema tests (no mocks)
+    [feature].service.test.ts     — service logic (mock DB + auth config)
+    [feature].controller.test.ts  — HTTP layer (mock service module)
+  integration/
+    setup.ts                      — shared mock registry + app export
+    auth.integration.test.ts      — supertest against real Express app
+    files.integration.test.ts     — supertest against real Express app
+```
+
+**Bun test runner patterns:**
+
+- Use `mock.module(path, factory)` **before** `await import(module)` — mocks must be registered before the mocked module loads.
+- Use `mock<() => Promise<unknown[]>>(() => Promise.resolve([]))` explicit generics — Bun infers `never[]` from empty array literals, making `mockResolvedValueOnce` fail type-check.
+- Use `mockClear()` (not `mockReset()`) in `beforeEach` — `mockReset()` destroys the default implementation; `mockClear()` only resets call history and the Once queue.
+- `mockResolvedValue(x)` sets a persistent default; `mockClear()` does NOT reset it — use `mockResolvedValue(null)` explicitly when you need to reset.
+
+**Integration test isolation:**
+
+Bun sorts and runs tests **alphabetically by test name across all files** in a single run. `beforeEach` callbacks from one file can affect mock state seen by tests in another file. Mitigation: all integration tests share `src/integration/setup.ts` (one mock registry, one app instance). Each describe block's `beforeEach` explicitly resets relevant mocks rather than relying on default state.
+
 ## Key Conventions
 
 - **Module system:** ES modules throughout (`"type": "module"` in all `package.json`s). Use `.js` extensions in TypeScript imports when targeting NodeNext.
@@ -196,4 +229,4 @@ Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both buil
 - **Zod v4:** Use `z.email()` top-level (not `z.string().email()`). Use `ZodType` (not `ZodSchema`). Shared `validate` middleware lives in `src/middlewares/validate.ts`.
 - **Path alias:** `@/*` maps to `./src/*` in the client app.
 - **Formatting:** Prettier enforced via pre-commit hook (single quotes, 2-space indent, trailing commas, 80-char width).
-- **Pre-commit:** Husky runs `bun lint` then `lint-staged` (Prettier on staged files) before every commit.
+- **Git hooks:** Pre-commit runs `bun lint` → `lint-staged` (Prettier on staged files) → `bun check-types`. Pre-push runs `bun format:check` → `cd apps/api && bun test`.

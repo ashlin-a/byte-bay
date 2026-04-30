@@ -6,18 +6,19 @@
 
 ## Tech Stack
 
-| Layer                     | Technology                                            |
-| ------------------------- | ----------------------------------------------------- |
-| Runtime & Package Manager | [Bun](https://bun.sh/)                                |
-| Monorepo Orchestration    | [Turborepo](https://turbo.build/)                     |
-| Frontend                  | React 19 + Vite 8 (SWC) + TypeScript                  |
-| Backend                   | Express 5 + TypeScript + Bun                          |
-| Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/) |
-| Authentication            | [Better Auth](https://better-auth.com/)               |
-| File Storage              | AWS S3 / [RustFS](https://rustfs.com/) (local dev)    |
-| Validation                | [Zod v4](https://zod.dev/)                            |
-| API Testing               | [Bruno](https://www.usebruno.com/) (`@usebruno/cli`)  |
-| Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged  |
+| Layer                     | Technology                                                        |
+| ------------------------- | ----------------------------------------------------------------- |
+| Runtime & Package Manager | [Bun](https://bun.sh/)                                            |
+| Monorepo Orchestration    | [Turborepo](https://turbo.build/)                                 |
+| Frontend                  | React 19 + Vite 8 (SWC) + TypeScript                              |
+| Backend                   | Express 5 + TypeScript + Bun                                      |
+| Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)             |
+| Authentication            | [Better Auth](https://better-auth.com/)                           |
+| File Storage              | AWS S3 / [RustFS](https://rustfs.com/) (local dev)                |
+| Validation                | [Zod v4](https://zod.dev/)                                        |
+| API Testing               | [Bruno](https://www.usebruno.com/) (`@usebruno/cli`)              |
+| Unit & Integration Tests  | Bun test runner + [supertest](https://github.com/ladjs/supertest) |
+| Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged              |
 
 ## Project Structure
 
@@ -127,21 +128,26 @@ bun dev              # from repo root
 
 From the repo root:
 
-| Command           | Description                    |
-| ----------------- | ------------------------------ |
-| `bun dev`         | Start all apps in watch mode   |
-| `bun build`       | Build all apps and packages    |
-| `bun lint`        | Run ESLint across the monorepo |
-| `bun format`      | Format all files with Prettier |
-| `bun check-types` | Type-check all packages        |
+| Command            | Description                      |
+| ------------------ | -------------------------------- |
+| `bun dev`          | Start all apps in watch mode     |
+| `bun build`        | Build all apps and packages      |
+| `bun lint`         | Run ESLint across the monorepo   |
+| `bun format`       | Format all files with Prettier   |
+| `bun format:check` | Check formatting without writing |
+| `bun check-types`  | Type-check all packages          |
 
 From `apps/api`:
 
-| Command               | Description                      |
-| --------------------- | -------------------------------- |
-| `bun run db:generate` | Generate Drizzle migration files |
-| `bun run db:migrate`  | Apply migrations to the database |
-| `bun run db:studio`   | Open Drizzle Studio              |
+| Command                    | Description                        |
+| -------------------------- | ---------------------------------- |
+| `bun test`                 | Run all tests (unit + integration) |
+| `bun run test:unit`        | Unit tests only                    |
+| `bun run test:integration` | Integration tests only             |
+| `bun run test:coverage`    | Tests with coverage report         |
+| `bun run db:generate`      | Generate Drizzle migration files   |
+| `bun run db:migrate`       | Apply migrations to the database   |
+| `bun run db:studio`        | Open Drizzle Studio                |
 
 ## API Architecture
 
@@ -196,11 +202,28 @@ cd bruno && bunx bru run --env local
 
 Folder order: `01-auth` → `02-files` → `03-teardown` (sign-out last so session stays alive during file tests).
 
+## Testing
+
+Unit tests live alongside each module; integration tests use [supertest](https://github.com/ladjs/supertest) against the real Express app with mocked DB/auth/S3.
+
+```bash
+cd apps/api
+bun test                    # all tests
+bun run test:unit           # src/modules/ only
+bun run test:integration    # src/integration/ only
+```
+
 ## Git Workflow
 
-Every `git commit` runs automatically:
+**Pre-commit** (every commit):
 
 1. `bun lint` — ESLint across the repo
 2. `lint-staged` — Prettier on staged files
+3. `bun check-types` — TypeScript across all packages
 
-Commit is aborted if any check fails.
+**Pre-push** (before push):
+
+1. `bun format:check` — verify all files are formatted
+2. `cd apps/api && bun test` — full test suite
+
+Any failing check aborts the operation.
