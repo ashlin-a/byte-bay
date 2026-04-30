@@ -14,8 +14,9 @@
 | Backend                   | Express 5 + TypeScript + Bun                          |
 | Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/) |
 | Authentication            | [Better Auth](https://better-auth.com/)               |
-| File Storage              | AWS S3 (`@aws-sdk/client-s3`)                         |
+| File Storage              | AWS S3 / [RustFS](https://rustfs.com/) (local dev)    |
 | Validation                | [Zod v4](https://zod.dev/)                            |
+| API Testing               | [Bruno](https://www.usebruno.com/) (`@usebruno/cli`)  |
 | Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged  |
 
 ## Project Structure
@@ -72,29 +73,42 @@ AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 S3_BUCKET=
+# For local dev with RustFS:
+AWS_ENDPOINT_URL=http://localhost:9000
+AWS_PRESIGN_ENDPOINT_URL=http://localhost:9000
 ```
 
 ## Running the Project
 
 ### With Docker (recommended)
 
-Starts postgres, API, and client together:
+Starts postgres, RustFS, API, and client together:
 
 ```bash
 docker compose up --build
 ```
 
-Run migrations on first boot:
+**Migrations** — `bun run db:migrate` is unreliable in this project. Apply each migration manually:
 
 ```bash
-docker compose exec api bun run db:migrate
+# 1. Apply SQL
+docker compose exec postgres psql -U postgres -d bytebay -f /dev/stdin < apps/api/drizzle/<migration>.sql
+# 2. Get hash
+openssl dgst -sha256 apps/api/drizzle/<migration>.sql | awk '{print $2}'
+# 3. Record it
+docker compose exec postgres psql -U postgres -d bytebay -c \
+  "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('<hash>', $(date +%s)000);"
 ```
+
+**RustFS** — create the `bytebay` bucket on first boot at `http://localhost:9001` (credentials: `rustfs` / `rustfs123`).
 
 | Service    | URL                   |
 | ---------- | --------------------- |
 | Client     | http://localhost:80   |
 | API        | http://localhost:3000 |
 | PostgreSQL | localhost:5432        |
+| RustFS S3  | http://localhost:9000 |
+| RustFS UI  | http://localhost:9001 |
 
 ### Local Development
 
@@ -161,6 +175,26 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | POST   | `/api/auth/sign-in/email` | Public   | Sign in (Better Auth native) |
 | POST   | `/api/auth/sign-out`      | Required | Sign out                     |
 | GET    | `/api/auth/me`            | Required | Current session              |
+
+## Files Endpoints
+
+| Method | Path                          | Auth     | Description                                 |
+| ------ | ----------------------------- | -------- | ------------------------------------------- |
+| POST   | `/api/files`                  | Required | Initiate upload — returns presigned PUT URL |
+| GET    | `/api/files`                  | Required | List files (excludes trashed)               |
+| GET    | `/api/files/:id`              | Required | Get single file                             |
+| GET    | `/api/files/:id/download-url` | Required | Presigned download URL                      |
+| DELETE | `/api/files/:id`              | Required | Soft delete (trash)                         |
+
+## API Testing
+
+The collection lives in `bruno/`. Run with Bruno CLI:
+
+```bash
+cd bruno && bunx bru run --env local
+```
+
+Folder order: `01-auth` → `02-files` → `03-teardown` (sign-out last so session stays alive during file tests).
 
 ## Git Workflow
 

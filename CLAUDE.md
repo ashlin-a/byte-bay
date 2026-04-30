@@ -112,11 +112,51 @@ router.post(
 
 ## AWS S3
 
-S3 client config: `apps/api/src/config/s3.ts` — exports `s3` (S3Client) and `S3_BUCKET`. Required env vars: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`.
+S3 client config: `apps/api/src/config/s3.ts` — exports two clients and `S3_BUCKET`:
 
-**Upload flow:** `POST /api/files` creates DB records + returns a presigned PUT URL. Client uploads directly to S3 — API never proxies file bytes. S3 key pattern: `{userId}/{fileId}/v1`.
+- `s3` — internal ops (uses `AWS_ENDPOINT_URL`, e.g. `http://rustfs:9000` inside Docker)
+- `s3Presign` — presigned URL generation only (uses `AWS_PRESIGN_ENDPOINT_URL`, e.g. `http://localhost:9000` so clients outside Docker can resolve the URL)
+
+Required env vars: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`, `AWS_ENDPOINT_URL` (optional, omit for real AWS), `AWS_PRESIGN_ENDPOINT_URL` (optional).
+
+Both clients set `requestChecksumCalculation: 'WHEN_REQUIRED'` and `forcePathStyle: true` — required for non-AWS S3 providers.
+
+**Upload flow:** `POST /api/files` creates DB records + returns a presigned PUT URL signed by `s3Presign`. Client uploads directly to S3 — API never proxies file bytes. S3 key pattern: `{userId}/{fileId}/v1`.
 
 **User ID type rule:** Better Auth user IDs are `text` (not UUID format). Any domain table column referencing a user must use `text(...)` with no `.references()` to `usersTable`. Enforce ownership in the service layer with `and(eq(table.ownerId, userId), ...)`. Get user ID in controllers from `res.locals['session'].user.id as string`.
+
+## Error Handling
+
+`src/middlewares/error-handler.ts` reads `err.status` when present; falls back to 500. Throw typed errors from services:
+
+```typescript
+class ConflictError extends Error {
+  status = 409;
+}
+```
+
+## API Testing
+
+Bruno collection lives in `bruno/`. Run with `@usebruno/cli` (dev dep at repo root).
+
+```bash
+cd bruno && bunx bru run --env local          # full collection
+cd bruno && bunx bru run 01-auth --env local  # single folder
+```
+
+**Folder order matters** — Bruno executes folders alphabetically:
+
+| Folder         | Contents                                        |
+| -------------- | ----------------------------------------------- |
+| `01-auth/`     | sign-up, sign-in, me                            |
+| `02-files/`    | initiate-upload, list, get, download-url, trash |
+| `03-teardown/` | sign-out                                        |
+
+Session cookie set in `01-auth/02-sign-in` (post-response script) flows into all subsequent requests. Sign-out is last so it doesn't invalidate the session mid-run.
+
+Environment vars in `bruno/environments/local.bru`. Post-response scripts set runtime vars (`sessionCookie`, `fileId`, `uploadUrl`).
+
+**Better Auth POST routes** (sign-out, sign-in) require an `Origin` header or they return 403 `MISSING_OR_NULL_ORIGIN`.
 
 ## Docker
 
@@ -138,11 +178,14 @@ docker compose exec postgres psql -U postgres -d bytebay -c \
   "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('<hash>', $(date +%s)000);"
 ```
 
-| Service  | Container port | Host port |
-| -------- | -------------- | --------- |
-| postgres | 5432           | 5432      |
-| api      | 3000           | 3000      |
-| client   | 80             | 80        |
+| Service  | Container port            | Host port  |
+| -------- | ------------------------- | ---------- |
+| postgres | 5432                      | 5432       |
+| api      | 3000                      | 3000       |
+| client   | 80                        | 80         |
+| rustfs   | 9000 (S3), 9001 (console) | 9000, 9001 |
+
+RustFS is a local S3-compatible object storage for dev. Bucket must be created on first boot via the console at `http://localhost:9001`.
 
 Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` is overridden in `docker-compose.yml` to point at the `postgres` service hostname instead of `localhost`.
 
