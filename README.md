@@ -14,6 +14,7 @@
 | Backend                   | Express 5 + TypeScript + Bun                          |
 | Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/) |
 | Authentication            | [Better Auth](https://better-auth.com/)               |
+| File Storage              | AWS S3 (`@aws-sdk/client-s3`)                         |
 | Validation                | [Zod v4](https://zod.dev/)                            |
 | Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged  |
 
@@ -66,6 +67,11 @@ PORT=3000
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay
 BETTER_AUTH_SECRET=   # generate: openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
+
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+S3_BUCKET=
 ```
 
 ## Running the Project
