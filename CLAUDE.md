@@ -100,14 +100,14 @@ router.post(
 );
 ```
 
-**Drizzle adapter** requires explicit schema: `drizzleAdapter(db, { provider: 'pg', schema: { user, session, account, verification, jwks } })` — omitting `schema` causes "model not found" at runtime.
+**Drizzle adapter** requires explicit schema: `drizzleAdapter(db, { provider: 'pg', schema: { user, session, account, verification } })` — omitting `schema` causes "model not found" at runtime.
 
 - **Server config:** `apps/api/src/config/auth.ts`
 - **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here
 - **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
-- **Better Auth tables** (`user`, `session`, `account`, `verification`, `jwks`) — schema in `src/modules/auth/auth.schema.ts`
+- **Better Auth tables** (`user`, `session`, `account`, `verification`) — schema in `src/modules/auth/auth.schema.ts`
 - **Custom routes:** `POST /api/auth/sign-up` (Zod validated), `GET /api/auth/me` (requireAuth)
-- **Native routes (toNodeHandler):** `/sign-in/email`, `/sign-out`, `/token`, `/jwks`
+- **Native routes (toNodeHandler):** `/sign-in/email`, `/sign-out`
 
 ## Docker
 

@@ -155,8 +155,6 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | POST   | `/api/auth/sign-in/email` | Public   | Sign in (Better Auth native) |
 | POST   | `/api/auth/sign-out`      | Required | Sign out                     |
 | GET    | `/api/auth/me`            | Required | Current session              |
-| GET    | `/api/auth/token`         | Required | Exchange session for JWT     |
-| GET    | `/api/auth/jwks`          | Public   | JWKS endpoint (JWT plugin)   |
 
 ## Git Workflow
 
