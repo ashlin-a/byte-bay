@@ -1,7 +1,7 @@
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { and, eq } from 'drizzle-orm';
-import { s3, S3_BUCKET } from '../../config/s3.js';
+import { s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { filesTable } from './files.schema.js';
@@ -45,7 +45,7 @@ export const initiateUpload = async (
       .where(eq(filesTable.id, file!.id));
 
     const uploadUrl = await getSignedUrl(
-      s3,
+      s3Presign,
       new PutObjectCommand({
         Bucket: S3_BUCKET,
         Key: s3Key,
@@ -75,7 +75,7 @@ export const getDownloadUrl = async (fileId: string, userId: string) => {
   if (!version) return null;
 
   return getSignedUrl(
-    s3,
+    s3Presign,
     new GetObjectCommand({
       Bucket: S3_BUCKET,
       Key: version.s3Key,
