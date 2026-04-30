@@ -8,6 +8,17 @@ export const findUserByEmail = async (email: string) => {
   return db.select().from(usersTable).where(eq(usersTable.email, email));
 };
 
+export class ConflictError extends Error {
+  status = 409;
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
 export const signUpUser = async (input: SignUpInput) => {
+  const existing = await findUserByEmail(input.email);
+  if (existing.length > 0)
+    throw new ConflictError('User already exists. Use another email.');
   return auth.api.signUpEmail({ body: input });
 };
