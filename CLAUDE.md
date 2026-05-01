@@ -206,21 +206,27 @@ apps/api/src/
     [feature].service.test.ts     — service logic (mock DB + auth config)
     [feature].controller.test.ts  — HTTP layer (mock service module)
   integration/
-    setup.ts                      — shared mock registry + app export
-    auth.integration.test.ts      — supertest against real Express app
-    files.integration.test.ts     — supertest against real Express app
+    setup.ts                      — testcontainers bootstrap singleton + helpers
+    auth.integration.test.ts      — real auth flow (real DB, real session cookies)
+    files.integration.test.ts     — real file ops (real DB, real MinIO presign)
 ```
 
-**Bun test runner patterns:**
+**Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates the test bucket, then imports the app. Containers are shared across both test files (singleton bootstrap promise).
+
+**Bun test runner patterns (unit tests):**
 
 - Use `mock.module(path, factory)` **before** `await import(module)` — mocks must be registered before the mocked module loads.
 - Use `mock<() => Promise<unknown[]>>(() => Promise.resolve([]))` explicit generics — Bun infers `never[]` from empty array literals, making `mockResolvedValueOnce` fail type-check.
 - Use `mockClear()` (not `mockReset()`) in `beforeEach` — `mockReset()` destroys the default implementation; `mockClear()` only resets call history and the Once queue.
 - `mockResolvedValue(x)` sets a persistent default; `mockClear()` does NOT reset it — use `mockResolvedValue(null)` explicitly when you need to reset.
 
+**Testcontainers wait strategy on macOS + Bun:**
+
+Log-based wait strategies (`Wait.forLogMessage`) hang in Bun on macOS Docker Desktop — Docker log streaming via the socket blocks. Use `Wait.forHealthCheck()` for all containers. `PostgreSqlContainer` injects a `pg_isready` healthcheck internally. For MinIO, inject a curl-based healthcheck manually (`curl` is in the image, `wget` is not); interval/timeout are in **milliseconds** (testcontainers converts to ns — passing nanoseconds here results in multi-day intervals).
+
 **Integration test isolation:**
 
-Bun sorts and runs tests **alphabetically by test name across all files** in a single run. `beforeEach` callbacks from one file can affect mock state seen by tests in another file. Mitigation: all integration tests share `src/integration/setup.ts` (one mock registry, one app instance). Each describe block's `beforeEach` explicitly resets relevant mocks rather than relying on default state.
+Bun sorts and runs tests **alphabetically by test name across all files** in a single run. Auth `beforeEach` calls `truncateAll` (wipes `user` + sessions). Files `beforeEach` calls `truncateFiles` then re-creates the test user + signs in fresh — this handles the case where auth truncation wiped the session mid-run.
 
 ## Key Conventions
 

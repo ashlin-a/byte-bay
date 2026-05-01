@@ -204,13 +204,15 @@ Folder order: `01-auth` → `02-files` → `03-teardown` (sign-out last so sessi
 
 ## Testing
 
-Unit tests live alongside each module; integration tests use [supertest](https://github.com/ladjs/supertest) against the real Express app with mocked DB/auth/S3.
+Unit tests live alongside each module. Integration tests use [testcontainers](https://testcontainers.com/) to spin up real Postgres and MinIO containers — no mocks, real SQL, real presigned URLs, real Better Auth sessions.
+
+**Requires Docker running.**
 
 ```bash
 cd apps/api
-bun test                    # all tests
+bun test                    # all tests (unit + integration)
 bun run test:unit           # src/modules/ only
-bun run test:integration    # src/integration/ only
+bun run test:integration    # src/integration/ only (starts containers)
 ```
 
 ## Git Workflow
