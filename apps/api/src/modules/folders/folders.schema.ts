@@ -1,5 +1,6 @@
 import {
   pgTable,
+  text,
   uuid,
   varchar,
   timestamp,
@@ -8,15 +9,12 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { usersTable } from '../users/users.schema.js';
 
 export const foldersTable = pgTable(
   'folders',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    ownerId: uuid('owner_id')
-      .notNull()
-      .references(() => usersTable.id),
+    ownerId: text('owner_id').notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     parentFolderId: uuid('parent_folder_id').references(
       (): AnyPgColumn => foldersTable.id,

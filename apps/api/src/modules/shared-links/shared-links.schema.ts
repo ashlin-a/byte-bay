@@ -1,5 +1,6 @@
 import {
   pgTable,
+  text,
   uuid,
   varchar,
   timestamp,
@@ -11,7 +12,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { filesTable } from '../files/files.schema.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
-import { usersTable } from '../users/users.schema.js';
 
 export const accessLevelEnum = pgEnum('access_level', ['view']);
 
@@ -25,9 +25,7 @@ export const sharedLinksTable = pgTable(
     fileVersionId: uuid('file_version_id').references(
       () => fileVersionsTable.id,
     ),
-    createdBy: uuid('created_by')
-      .notNull()
-      .references(() => usersTable.id),
+    createdBy: text('created_by').notNull(),
     token: varchar('token', { length: 255 }).notNull(),
     accessLevel: accessLevelEnum('access_level').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }),

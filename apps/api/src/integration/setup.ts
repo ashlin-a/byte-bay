@@ -130,7 +130,7 @@ export async function truncateAll(
   sql: ReturnType<typeof postgres>,
 ): Promise<void> {
   await sql.unsafe(
-    'TRUNCATE "user","users",files,file_versions,folders,shared_links,audit_events CASCADE',
+    'TRUNCATE "user",files,file_versions,folders,shared_links,audit_events CASCADE',
   );
 }
 
