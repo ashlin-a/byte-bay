@@ -6,6 +6,6 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction,
 ): void => {
-  console.error(err.stack);
+  if (process.env.NODE_ENV !== 'test') console.error(err.stack);
   res.status(err.status ?? 500).json({ success: false, message: err.message });
 };

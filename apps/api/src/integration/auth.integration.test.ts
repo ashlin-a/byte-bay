@@ -1,23 +1,23 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import request from 'supertest';
-import {
-  app,
-  mockDbFrom,
-  mockDbSelect,
-  mockDbWhere,
-  mockGetSession,
-  mockSignUpEmail,
-} from './setup.js';
+import type { Application } from 'express';
+import type postgres from 'postgres';
+import { getTestContext, truncateAll } from './setup.js';
 
-// --- Helpers -----------------------------------------------------------------
+let app: Application;
+let sql: ReturnType<typeof postgres>;
 
-const clearMocks = () => {
-  mockDbWhere.mockClear();
-  mockDbFrom.mockClear();
-  mockDbSelect.mockClear();
-  mockGetSession.mockResolvedValue(null); // reset persistent default, not just call history
-  mockSignUpEmail.mockClear();
-};
+// beforeAll equivalent: runs once before this file's tests.
+// getTestContext() is a singleton — containers start only once across all test files.
+const ctx = await getTestContext();
+app = ctx.app;
+sql = ctx.sql;
+
+beforeEach(async () => {
+  await truncateAll(sql);
+});
+
+// --- Fixtures ----------------------------------------------------------------
 
 const validBody = {
   name: 'Alice Test',
@@ -28,14 +28,17 @@ const validBody = {
 // --- POST /api/auth/sign-up --------------------------------------------------
 
 describe('POST /api/auth/sign-up', () => {
-  beforeEach(clearMocks);
-
   it('201 with valid body', async () => {
     const res = await request(app).post('/api/auth/sign-up').send(validBody);
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(mockSignUpEmail).toHaveBeenCalledTimes(1);
+
+    // Verify user exists in real DB
+    const rows =
+      await sql`SELECT * FROM "user" WHERE email = ${validBody.email}`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.name).toBe(validBody.name);
   });
 
   it('400 when name is missing', async () => {
@@ -45,7 +48,6 @@ describe('POST /api/auth/sign-up', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
-    expect(mockSignUpEmail).not.toHaveBeenCalled();
   });
 
   it('400 when email is invalid', async () => {
@@ -67,21 +69,13 @@ describe('POST /api/auth/sign-up', () => {
   });
 
   it('409 when email is already taken', async () => {
-    mockDbWhere.mockResolvedValueOnce([{ id: 'existing-user' }]);
+    // First sign-up populates the "user" table
+    await request(app).post('/api/auth/sign-up').send(validBody);
 
+    // Second sign-up with same email hits the findUserByEmail check → 409
     const res = await request(app).post('/api/auth/sign-up').send(validBody);
 
     expect(res.status).toBe(409);
-    expect(res.body.success).toBe(false);
-    expect(mockSignUpEmail).not.toHaveBeenCalled();
-  });
-
-  it('500 on unexpected service error', async () => {
-    mockSignUpEmail.mockRejectedValueOnce(new Error('DB connection lost'));
-
-    const res = await request(app).post('/api/auth/sign-up').send(validBody);
-
-    expect(res.status).toBe(500);
     expect(res.body.success).toBe(false);
   });
 });
@@ -89,8 +83,6 @@ describe('POST /api/auth/sign-up', () => {
 // --- GET /api/auth/me --------------------------------------------------------
 
 describe('GET /api/auth/me', () => {
-  beforeEach(clearMocks);
-
   it('401 when no session', async () => {
     const res = await request(app).get('/api/auth/me');
 
@@ -99,18 +91,32 @@ describe('GET /api/auth/me', () => {
   });
 
   it('200 with valid session', async () => {
-    const session = {
-      user: { id: 'user-1', email: 'test@example.com', name: 'Test' },
-      session: { id: 'session-1', userId: 'user-1' },
-    };
-    mockGetSession.mockResolvedValueOnce(session);
+    // Sign up
+    await request(app).post('/api/auth/sign-up').send(validBody);
 
+    // Sign in via Better Auth native route — requires Origin header
+    const signIn = await request(app)
+      .post('/api/auth/sign-in/email')
+      .set('Origin', 'http://localhost:3000')
+      .send({ email: validBody.email, password: validBody.password });
+
+    expect(signIn.status).toBe(200);
+
+    // Extract session cookie from set-cookie header
+    const rawCookie = (
+      signIn.headers['set-cookie'] as string[] | undefined
+    )?.[0];
+    const sessionCookie = rawCookie?.split(';')[0] ?? '';
+    expect(sessionCookie).toContain('better-auth.session_token=');
+
+    // Use cookie on authenticated endpoint
     const res = await request(app)
       .get('/api/auth/me')
-      .set('Cookie', 'better-auth.session_token=test-session-token');
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data).toEqual(session);
+    expect(res.body.data.user.email).toBe(validBody.email);
+    expect(res.body.data.user.name).toBe(validBody.name);
   });
 });

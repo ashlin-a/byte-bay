@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { auth } from '../../config/auth.js';
 import { db } from '../../config/database.js';
-import { usersTable } from '../users/users.schema.js';
+import { user } from './auth.schema.js';
 import { SignUpInput } from './auth.interfaces.js';
 
 export const findUserByEmail = async (email: string) => {
-  return db.select().from(usersTable).where(eq(usersTable.email, email));
+  return db.select().from(user).where(eq(user.email, email));
 };
 
 export class ConflictError extends Error {

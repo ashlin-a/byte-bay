@@ -1,136 +1,61 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import request from 'supertest';
-import {
-  app,
-  mockDbFrom,
-  mockDbSelect,
-  mockDbUpdate,
-  mockDbUpdateReturning,
-  mockDbUpdateSet,
-  mockDbUpdateWhere,
-  mockDbWhere,
-  mockGetSession,
-  mockGetSignedUrl,
-  mockTransaction,
-  mockTxInsert,
-  mockTxReturning,
-  mockTxUpdate,
-  mockTxUpdateSet,
-  mockTxUpdateWhere,
-  mockTxValues,
-} from './setup.js';
+import type { Application } from 'express';
+import type postgres from 'postgres';
+import { getTestContext, truncateFiles } from './setup.js';
 
-// --- Fixtures ----------------------------------------------------------------
+let app: Application;
+let sql: ReturnType<typeof postgres>;
+let sessionCookie = '';
 
-const now = new Date();
-
-const mockFile = {
-  id: 'file-1',
-  ownerId: 'user-1',
-  name: 'test.txt',
-  mimeType: 'text/plain',
-  sizeBytes: 1024,
-  currentVersionId: 'version-1',
-  folderId: null,
-  isTrashed: false,
-  createdAt: now,
-  updatedAt: now,
+const TEST_USER = {
+  name: 'Test User',
+  email: 'test@example.com',
+  password: 'password123',
 };
 
-const mockVersion = {
-  id: 'version-1',
-  fileId: 'file-1',
-  versionNumber: 1,
-  s3Key: 'user-1/file-1/v1',
-  sizeBytes: 1024,
-  checksum: null,
-  mimeType: 'text/plain',
-  uploadedBy: 'user-1',
-  createdAt: now,
-};
+const UNKNOWN_UUID = '00000000-0000-0000-0000-000000000000';
 
-const mockSession = {
-  user: { id: 'user-1', email: 'test@example.com', name: 'Test' },
-  session: { id: 'session-1', userId: 'user-1' },
-};
+// Bootstrap containers (singleton shared with auth test file)
+const ctx = await getTestContext();
+app = ctx.app;
+sql = ctx.sql;
 
-// --- Helpers -----------------------------------------------------------------
+// --- Helper ------------------------------------------------------------------
 
-const clearDbMocks = () => {
-  mockDbWhere.mockClear();
-  mockDbFrom.mockClear();
-  mockDbSelect.mockClear();
-  mockDbUpdate.mockClear();
-  mockDbUpdateSet.mockClear();
-  mockDbUpdateWhere.mockClear();
-  mockDbUpdateReturning.mockClear();
-};
+async function createFile(overrides: Record<string, unknown> = {}) {
+  const res = await request(app)
+    .post('/api/files')
+    .set('Cookie', sessionCookie)
+    .send({ name: 'test.txt', sizeBytes: 12, ...overrides });
+  return res.body.data as { file: { id: string }; uploadUrl: string };
+}
 
-const clearTxMocks = () => {
-  mockTransaction.mockClear();
-  mockTxInsert.mockClear();
-  mockTxValues.mockClear();
-  mockTxReturning.mockClear();
-  mockTxUpdate.mockClear();
-  mockTxUpdateSet.mockClear();
-  mockTxUpdateWhere.mockClear();
-};
+// --- beforeEach --------------------------------------------------------------
+// Runs before every files test.
+// Auth tests interleave with files tests (Bun sorts by test name globally).
+// Auth's beforeEach calls truncateAll, which wipes the user + session tables.
+// So we re-create the user and sign in fresh before every files test.
+// Sign-up returns 409 when user already exists — that's fine, sign-in still works.
 
-// All files routes require auth — set a default session before each test.
-// Tests that need 401 override with mockResolvedValueOnce(null).
-const setupAuth = () => {
-  mockGetSession.mockResolvedValue(mockSession);
-};
+beforeEach(async () => {
+  await truncateFiles(sql);
 
-// --- GET /api/files ----------------------------------------------------------
+  await request(app).post('/api/auth/sign-up').send(TEST_USER);
 
-describe('GET /api/files', () => {
-  beforeEach(() => {
-    mockGetSession.mockClear();
-    clearDbMocks();
-    setupAuth();
-  });
+  const signIn = await request(app)
+    .post('/api/auth/sign-in/email')
+    .set('Origin', 'http://localhost:3000')
+    .send({ email: TEST_USER.email, password: TEST_USER.password });
 
-  it('401 when unauthenticated', async () => {
-    mockGetSession.mockResolvedValueOnce(null);
-
-    const res = await request(app).get('/api/files');
-
-    expect(res.status).toBe(401);
-  });
-
-  it('200 with empty array when no files', async () => {
-    const res = await request(app).get('/api/files');
-
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data).toEqual([]);
-  });
-
-  it('200 with file list', async () => {
-    mockDbWhere.mockResolvedValueOnce([mockFile]);
-
-    const res = await request(app).get('/api/files');
-
-    expect(res.status).toBe(200);
-    expect(res.body.data).toHaveLength(1);
-    expect(res.body.data[0].id).toBe('file-1');
-  });
+  const raw = (signIn.headers['set-cookie'] as string[] | undefined)?.[0];
+  sessionCookie = raw?.split(';')[0] ?? '';
 });
 
 // --- POST /api/files ---------------------------------------------------------
 
 describe('POST /api/files', () => {
-  beforeEach(() => {
-    mockGetSession.mockClear();
-    clearTxMocks();
-    mockGetSignedUrl.mockClear();
-    setupAuth();
-  });
-
   it('401 when unauthenticated', async () => {
-    mockGetSession.mockResolvedValueOnce(null);
-
     const res = await request(app)
       .post('/api/files')
       .send({ name: 'file.txt', sizeBytes: 1024 });
@@ -139,7 +64,10 @@ describe('POST /api/files', () => {
   });
 
   it('400 when name is missing', async () => {
-    const res = await request(app).post('/api/files').send({ sizeBytes: 1024 });
+    const res = await request(app)
+      .post('/api/files')
+      .set('Cookie', sessionCookie)
+      .send({ sizeBytes: 1024 });
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
@@ -148,6 +76,7 @@ describe('POST /api/files', () => {
   it('400 when sizeBytes is zero', async () => {
     const res = await request(app)
       .post('/api/files')
+      .set('Cookie', sessionCookie)
       .send({ name: 'file.txt', sizeBytes: 0 });
 
     expect(res.status).toBe(400);
@@ -157,116 +86,180 @@ describe('POST /api/files', () => {
   it('400 when folderId is not a valid UUID', async () => {
     const res = await request(app)
       .post('/api/files')
+      .set('Cookie', sessionCookie)
       .send({ name: 'file.txt', sizeBytes: 1024, folderId: 'not-a-uuid' });
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
   });
 
-  it('201 with valid body returns file and uploadUrl', async () => {
-    mockTxReturning
-      .mockResolvedValueOnce([mockFile])
-      .mockResolvedValueOnce([mockVersion]);
-
+  it('201 creates DB records and returns valid presigned PUT URL', async () => {
     const res = await request(app)
       .post('/api/files')
-      .send({ name: 'test.txt', sizeBytes: 1024, mimeType: 'text/plain' });
+      .set('Cookie', sessionCookie)
+      .send({ name: 'test.txt', sizeBytes: 12 });
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.file.id).toBe('file-1');
-    expect(res.body.data.uploadUrl).toBe(
-      'https://presigned.example.com/upload',
-    );
+
+    const { file, uploadUrl } = res.body.data as {
+      file: {
+        id: string;
+        name: string;
+        isTrashed: boolean;
+        currentVersionId: string;
+      };
+      uploadUrl: string;
+    };
+
+    // Verify file record in real DB
+    const fileRows = await sql`SELECT * FROM files WHERE id = ${file.id}`;
+    expect(fileRows).toHaveLength(1);
+    expect(fileRows[0]!.name).toBe('test.txt');
+    expect(fileRows[0]!.is_trashed).toBe(false);
+
+    // Verify version record in real DB
+    const versionRows =
+      await sql`SELECT * FROM file_versions WHERE file_id = ${file.id}`;
+    expect(versionRows).toHaveLength(1);
+    expect(versionRows[0]!.version_number).toBe(1);
+
+    // Verify currentVersionId is set on the file
+    expect(file.currentVersionId).toBe(versionRows[0]!.id);
+
+    // Presigned URL points to real MinIO and upload succeeds
+    expect(uploadUrl).toMatch(/^http:\/\/localhost:\d+/);
+    const upload = await fetch(uploadUrl, {
+      method: 'PUT',
+      body: 'test content',
+      headers: { 'Content-Length': '12' },
+    });
+    expect(upload.status).toBe(200);
+  });
+});
+
+// --- GET /api/files ----------------------------------------------------------
+
+describe('GET /api/files', () => {
+  it('401 when unauthenticated', async () => {
+    const res = await request(app).get('/api/files');
+    expect(res.status).toBe(401);
+  });
+
+  it('200 with empty array when no files', async () => {
+    const res = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('200 returns list of files from real DB', async () => {
+    await createFile({ name: 'a.txt' });
+    await createFile({ name: 'b.txt' });
+
+    const res = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(2);
+    const names = (res.body.data as Array<{ name: string }>)
+      .map((f) => f.name)
+      .sort();
+    expect(names).toEqual(['a.txt', 'b.txt']);
   });
 });
 
 // --- GET /api/files/:id ------------------------------------------------------
 
 describe('GET /api/files/:id', () => {
-  beforeEach(() => {
-    mockGetSession.mockClear();
-    clearDbMocks();
-    setupAuth();
-  });
-
   it('404 when file not found', async () => {
-    const res = await request(app).get('/api/files/file-1');
+    const res = await request(app)
+      .get(`/api/files/${UNKNOWN_UUID}`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
     expect(res.body.message).toBe('File not found');
   });
 
-  it('200 when file found', async () => {
-    mockDbWhere.mockResolvedValueOnce([mockFile]);
+  it('200 returns file from real DB', async () => {
+    const { file } = await createFile({ name: 'my-doc.pdf' });
 
-    const res = await request(app).get('/api/files/file-1');
+    const res = await request(app)
+      .get(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.id).toBe('file-1');
-    expect(res.body.data.name).toBe('test.txt');
+    expect(res.body.data.id).toBe(file.id);
+    expect(res.body.data.name).toBe('my-doc.pdf');
+    expect(res.body.data.isTrashed).toBe(false);
   });
 });
 
 // --- GET /api/files/:id/download-url -----------------------------------------
 
 describe('GET /api/files/:id/download-url', () => {
-  beforeEach(() => {
-    mockGetSession.mockClear();
-    clearDbMocks();
-    mockGetSignedUrl.mockClear();
-    setupAuth();
-  });
-
   it('404 when file not found', async () => {
-    const res = await request(app).get('/api/files/file-1/download-url');
+    const res = await request(app)
+      .get(`/api/files/${UNKNOWN_UUID}/download-url`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
   });
 
-  it('200 with presigned URL when file and version exist', async () => {
-    mockDbWhere
-      .mockResolvedValueOnce([mockFile])
-      .mockResolvedValueOnce([mockVersion]);
+  it('200 returns presigned download URL for existing file', async () => {
+    const { file } = await createFile({ name: 'report.pdf' });
 
-    const res = await request(app).get('/api/files/file-1/download-url');
+    const res = await request(app)
+      .get(`/api/files/${file.id}/download-url`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.url).toBe('https://presigned.example.com/upload');
-    expect(mockGetSignedUrl).toHaveBeenCalledTimes(1);
+    expect(typeof res.body.data.url).toBe('string');
+    expect(res.body.data.url).toMatch(/^http:\/\/localhost:\d+/);
   });
 });
 
 // --- DELETE /api/files/:id ---------------------------------------------------
 
 describe('DELETE /api/files/:id', () => {
-  beforeEach(() => {
-    mockGetSession.mockClear();
-    clearDbMocks();
-    setupAuth();
-  });
-
   it('404 when file not found', async () => {
-    const res = await request(app).delete('/api/files/file-1');
+    const res = await request(app)
+      .delete(`/api/files/${UNKNOWN_UUID}`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
     expect(res.body.message).toBe('File not found');
   });
 
-  it('200 with trashed file', async () => {
-    const trashed = { ...mockFile, isTrashed: true };
-    mockDbUpdateReturning.mockResolvedValueOnce([trashed]);
+  it('200 soft-deletes file and verifies isTrashed in DB', async () => {
+    const { file } = await createFile();
 
-    const res = await request(app).delete('/api/files/file-1');
+    const res = await request(app)
+      .delete(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.id).toBe('file-1');
+    expect(res.body.data.id).toBe(file.id);
     expect(res.body.data.isTrashed).toBe(true);
+
+    // Verify isTrashed in real DB
+    const rows = await sql`SELECT is_trashed FROM files WHERE id = ${file.id}`;
+    expect(rows[0]!.is_trashed).toBe(true);
+
+    // Trashed file excluded from list
+    const list = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+    expect(list.body.data).toHaveLength(0);
   });
 });
