@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) working in this repo.
 
 ## Commands
 
-All commands use `bun` and are run from the repo root unless noted.
+All commands use `bun`, run from repo root unless noted.
 
 | Command            | Description                      |
 | ------------------ | -------------------------------- |
@@ -15,7 +15,7 @@ All commands use `bun` and are run from the repo root unless noted.
 | `bun format:check` | Check formatting without writing |
 | `bun check-types`  | Type-check all packages          |
 
-To run commands for a single app, `cd` into `apps/api` or `apps/client` and run the same commands. The API uses `bun --hot src/server.ts` for hot reload; the client uses Vite.
+Single app: `cd` into `apps/api` or `apps/client`, run same commands. API uses `bun --hot src/server.ts` for hot reload; client uses Vite.
 
 Additional API commands (run from `apps/api`):
 
@@ -33,7 +33,7 @@ Additional API commands (run from `apps/api`):
 
 ## Architecture
 
-ByteBay is a cloud storage app (Google Drive-style) built as a **Turborepo monorepo** with Bun as the runtime and package manager.
+ByteBay = cloud storage app (Google Drive-style). **Turborepo monorepo**, Bun runtime + package manager.
 
 ```
 apps/
@@ -45,13 +45,13 @@ packages/
   ui/                — shared React component library
 ```
 
-**Data flow:** The client proxies `/api/*` requests to the Express backend. The API lives in `apps/api/src/` and is organized by feature modules (e.g., `modules/auth/`).
+**Data flow:** Client proxies `/api/*` to Express backend. API lives in `apps/api/src/`, organized by feature modules (e.g., `modules/auth/`).
 
-**Shared packages** are referenced via `workspace:*` protocol and consumed by apps directly — no publishing step needed.
+**Shared packages** referenced via `workspace:*` protocol, consumed directly — no publish step.
 
 ## API Module Structure
 
-Every feature module under `apps/api/src/modules/[feature]/` must contain exactly these five files:
+Every feature module under `apps/api/src/modules/[feature]/` needs exactly these five files:
 
 | File                      | Responsibility                                                                                                  |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -68,6 +68,7 @@ Every feature module under `apps/api/src/modules/[feature]/` must contain exactl
 - Services must never import or reference Express `Request` or `Response`.
 - No `ts-node`, `nodemon`, or `tsc` for dev — use `bun --hot`.
 - `[feature].interfaces.ts` owns all Zod schemas and inferred input types for that module. Use `ZodType` (not deprecated `ZodSchema`) and `z.email()` top-level (not `z.string().email()`).
+- Module-specific error classes (e.g. `GoneError`, `NotFoundError`, `ConflictError`) belong in `[feature].interfaces.ts`, not `[feature].service.ts`. Services import and re-export them so callers skip hunting where they live.
 
 Global API layout:
 
@@ -86,9 +87,9 @@ apps/api/src/
 
 ## Authentication
 
-Better Auth (`better-auth` v1.6.9) handles `/api/auth/*` native routes. Custom auth routes live in the `auth` module.
+Better Auth (`better-auth` v1.6.9) handles `/api/auth/*` native routes. Custom auth routes in `auth` module.
 
-**Route ordering in `app.ts` is critical — do not change:**
+**Route ordering in `app.ts` critical — do not change:**
 
 ```typescript
 app.use('/api/auth', authRouter); // 1. custom routes FIRST
@@ -96,7 +97,7 @@ app.all('/api/auth/{*any}', toNodeHandler(auth)); // 2. Better Auth wildcard
 app.use(express.json()); // 3. global body parsing
 ```
 
-Custom routes must precede `toNodeHandler` or the wildcard swallows them (404). Because `express.json()` is after `toNodeHandler`, routes that parse a body must add it inline:
+Custom routes must precede `toNodeHandler` or wildcard swallows them (404). `express.json()` after `toNodeHandler` — routes parsing body must add it inline:
 
 ```typescript
 router.post(
@@ -121,15 +122,15 @@ router.post(
 S3 client config: `apps/api/src/config/s3.ts` — exports two clients and `S3_BUCKET`:
 
 - `s3` — internal ops (uses `AWS_ENDPOINT_URL`, e.g. `http://rustfs:9000` inside Docker)
-- `s3Presign` — presigned URL generation only (uses `AWS_PRESIGN_ENDPOINT_URL`, e.g. `http://localhost:9000` so clients outside Docker can resolve the URL)
+- `s3Presign` — presigned URL generation only (uses `AWS_PRESIGN_ENDPOINT_URL`, e.g. `http://localhost:9000` so clients outside Docker resolve URL)
 
 Required env vars: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`, `AWS_ENDPOINT_URL` (optional, omit for real AWS), `AWS_PRESIGN_ENDPOINT_URL` (optional).
 
 Both clients set `requestChecksumCalculation: 'WHEN_REQUIRED'` and `forcePathStyle: true` — required for non-AWS S3 providers.
 
-**Upload flow:** `POST /api/files` creates DB records + returns a presigned PUT URL signed by `s3Presign`. Client uploads directly to S3 — API never proxies file bytes. S3 key pattern: `{userId}/{fileId}/v1`.
+**Upload flow:** `POST /api/files` creates DB records + returns presigned PUT URL signed by `s3Presign`. Client uploads directly to S3 — API never proxies file bytes. S3 key pattern: `{userId}/{fileId}/v1`.
 
-**User ID type rule:** Better Auth user IDs are `text` (not UUID format). Any domain table column referencing a user must use `text(...)` with no `.references()` to `usersTable`. Enforce ownership in the service layer with `and(eq(table.ownerId, userId), ...)`. Get user ID in controllers from `res.locals['session'].user.id as string`.
+**User ID type rule:** Better Auth user IDs are `text` (not UUID format). Any domain table column referencing user must use `text(...)` with no `.references()` to `usersTable`. Enforce ownership in service layer with `and(eq(table.ownerId, userId), ...)`. Get user ID in controllers from `res.locals['session'].user.id as string`.
 
 ## Error Handling
 
@@ -143,7 +144,7 @@ class ConflictError extends Error {
 
 ## API Testing
 
-Bruno collection lives in `bruno/`. Run with `@usebruno/cli` (dev dep at repo root).
+Bruno collection in `bruno/`. Run with `@usebruno/cli` (dev dep at repo root).
 
 ```bash
 cd bruno && bunx bru run --env local          # full collection
@@ -158,21 +159,21 @@ cd bruno && bunx bru run 01-auth --env local  # single folder
 | `02-files/`    | initiate-upload, list, get, download-url, trash |
 | `03-teardown/` | sign-out                                        |
 
-Session cookie set in `01-auth/02-sign-in` (post-response script) flows into all subsequent requests. Sign-out is last so it doesn't invalidate the session mid-run.
+Session cookie set in `01-auth/02-sign-in` (post-response script) flows into all subsequent requests. Sign-out last — doesn't invalidate session mid-run.
 
 Environment vars in `bruno/environments/local.bru`. Post-response scripts set runtime vars (`sessionCookie`, `fileId`, `uploadUrl`).
 
-**Better Auth POST routes** (sign-out, sign-in) require an `Origin` header or they return 403 `MISSING_OR_NULL_ORIGIN`.
+**Better Auth POST routes** (sign-out, sign-in) require `Origin` header or return 403 `MISSING_OR_NULL_ORIGIN`.
 
 ## Docker
 
-Build and run the full stack:
+Build and run full stack:
 
 ```bash
 docker compose up --build
 ```
 
-Run migrations after first boot — **`bun run db:migrate` is unreliable in this project**. After `bun run db:generate`, apply each migration manually:
+Run migrations after first boot — **`bun run db:migrate` unreliable in this project**. After `bun run db:generate`, apply each migration manually:
 
 ```bash
 # 1. Apply SQL
@@ -191,48 +192,50 @@ docker compose exec postgres psql -U postgres -d bytebay -c \
 | client   | 80                        | 80         |
 | rustfs   | 9000 (S3), 9001 (console) | 9000, 9001 |
 
-RustFS is a local S3-compatible object storage for dev. Bucket must be created on first boot via the console at `http://localhost:9001`.
+RustFS = local S3-compatible object storage for dev. Bucket must be created on first boot via console at `http://localhost:9001`.
 
-Dockerfiles are in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` is overridden in `docker-compose.yml` to point at the `postgres` service hostname instead of `localhost`.
+Dockerfiles in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` overridden in `docker-compose.yml` to point at `postgres` service hostname instead of `localhost`.
 
 ## Testing
 
-Unit tests live alongside modules in `src/modules/`. Integration tests live in `src/integration/`.
+Unit tests live alongside modules in `src/modules/`. Integration tests in `src/integration/`.
 
 ```
 apps/api/src/
   modules/[feature]/
-    [feature].interfaces.test.ts  — Zod schema tests (no mocks)
-    [feature].service.test.ts     — service logic (mock DB + auth config)
-    [feature].controller.test.ts  — HTTP layer (mock service module)
+    [feature].interfaces.test.ts   — Zod schema tests (no mocks)
+    [feature].service.test.ts      — service logic (mock DB + auth config)
+    [feature]-service.test.ts      — same role; some modules use hyphen naming
+    [feature].controller.test.ts   — HTTP layer (mock service module)
   integration/
-    setup.ts                      — testcontainers bootstrap singleton + helpers
-    auth.integration.test.ts      — real auth flow (real DB, real session cookies)
-    files.integration.test.ts     — real file ops (real DB, real MinIO presign)
+    setup.ts                       — testcontainers bootstrap singleton + helpers
+    auth.integration.test.ts       — real auth flow (real DB, real session cookies)
+    files.integration.test.ts      — real file ops (real DB, real MinIO presign)
 ```
 
-**Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates the test bucket, then imports the app. Containers are shared across both test files (singleton bootstrap promise).
+**Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates test bucket, imports app. Containers shared across both test files (singleton bootstrap promise).
 
 **Bun test runner patterns (unit tests):**
 
-- Use `mock.module(path, factory)` **before** `await import(module)` — mocks must be registered before the mocked module loads.
+- Use `mock.module(path, factory)` **before** `await import(module)` — mocks must register before mocked module loads.
 - Use `mock<() => Promise<unknown[]>>(() => Promise.resolve([]))` explicit generics — Bun infers `never[]` from empty array literals, making `mockResolvedValueOnce` fail type-check.
-- Use `mockClear()` (not `mockReset()`) in `beforeEach` — `mockReset()` destroys the default implementation; `mockClear()` only resets call history and the Once queue.
-- `mockResolvedValue(x)` sets a persistent default; `mockClear()` does NOT reset it — use `mockResolvedValue(null)` explicitly when you need to reset.
+- Use `mockClear()` (not `mockReset()`) in `beforeEach` — `mockReset()` destroys default implementation; `mockClear()` only resets call history and Once queue.
+- `mockResolvedValue(x)` sets persistent default; `mockClear()` does NOT reset it — use `mockResolvedValue(null)` explicitly to reset.
+- **Bun 1.3.13 `mock.module` isolation bug:** `mock.module` calls in one worker bleed into another worker's module registry for same path. Symptom: service test's `await import('./[feature].service.js')` returns controller test's stub. Fix: never run service tests and controller tests in same `bun test` invocation. `test:unit` uses `bash -c` to split into two sequential invocations (interfaces + service first, controllers second). Bun doesn't expand globs in test path arguments — wrap with `bash -c '...'` so shell expands first.
 
 **Testcontainers wait strategy on macOS + Bun:**
 
-Log-based wait strategies (`Wait.forLogMessage`) hang in Bun on macOS Docker Desktop — Docker log streaming via the socket blocks. Use `Wait.forHealthCheck()` for all containers. `PostgreSqlContainer` injects a `pg_isready` healthcheck internally. For MinIO, inject a curl-based healthcheck manually (`curl` is in the image, `wget` is not); interval/timeout are in **milliseconds** (testcontainers converts to ns — passing nanoseconds here results in multi-day intervals).
+Log-based wait strategies (`Wait.forLogMessage`) hang in Bun on macOS Docker Desktop — Docker log streaming via socket blocks. Use `Wait.forHealthCheck()` for all containers. `PostgreSqlContainer` injects `pg_isready` healthcheck internally. For MinIO, inject curl-based healthcheck manually (`curl` in image, `wget` not); interval/timeout in **milliseconds** (testcontainers converts to ns — passing nanoseconds results in multi-day intervals).
 
 **Integration test isolation:**
 
-Bun sorts and runs tests **alphabetically by test name across all files** in a single run. Auth `beforeEach` calls `truncateAll` (wipes `user` + sessions). Files `beforeEach` calls `truncateFiles` then re-creates the test user + signs in fresh — this handles the case where auth truncation wiped the session mid-run.
+Bun sorts + runs tests **alphabetically by test name across all files** in single run. Auth `beforeEach` calls `truncateAll` (wipes `user` + sessions). Files `beforeEach` calls `truncateFiles` then re-creates test user + signs in fresh — handles case where auth truncation wiped session mid-run.
 
 ## Key Conventions
 
 - **Module system:** ES modules throughout (`"type": "module"` in all `package.json`s). Use `.js` extensions in TypeScript imports when targeting NodeNext.
-- **TypeScript:** Strict mode + `noUncheckedIndexedAccess` everywhere. Base config is in `packages/typescript-config/base.json`. The API overrides `declaration: false` / `declarationMap: false` — it's an app, not a library.
-- **Zod v4:** Use `z.email()` top-level (not `z.string().email()`). Use `ZodType` (not `ZodSchema`). Shared `validate` middleware lives in `src/middlewares/validate.ts`.
-- **Path alias:** `@/*` maps to `./src/*` in the client app.
+- **TypeScript:** Strict mode + `noUncheckedIndexedAccess` everywhere. Base config in `packages/typescript-config/base.json`. API overrides `declaration: false` / `declarationMap: false` — app, not library.
+- **Zod v4:** Use `z.email()` top-level (not `z.string().email()`). Use `ZodType` (not `ZodSchema`). Shared `validate` middleware in `src/middlewares/validate.ts`.
+- **Path alias:** `@/*` maps to `./src/*` in client app.
 - **Formatting:** Prettier enforced via pre-commit hook (single quotes, 2-space indent, trailing commas, 80-char width).
-- **Git hooks:** Pre-commit runs `bun lint` → `lint-staged` (Prettier on staged files) → `bun check-types`. Pre-push runs `bun format:check` → `cd apps/api && bun test`.
+- **Git hooks:** Pre-commit runs `bun lint` → `lint-staged` (Prettier on staged files) → `bun check-types`. Pre-push runs `bun format:check` → `cd apps/api && bun run test:unit && bun test src/integration/`.

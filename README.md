@@ -182,6 +182,16 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | POST   | `/api/auth/sign-out`      | Required | Sign out                     |
 | GET    | `/api/auth/me`            | Required | Current session              |
 
+## Folders Endpoints
+
+| Method | Path               | Auth     | Description                                      |
+| ------ | ------------------ | -------- | ------------------------------------------------ |
+| GET    | `/api/folders`     | Required | List folders; optional `?parentFolderId=` filter |
+| POST   | `/api/folders`     | Required | Create folder                                    |
+| GET    | `/api/folders/:id` | Required | Get single folder                                |
+| PATCH  | `/api/folders/:id` | Required | Rename folder                                    |
+| DELETE | `/api/folders/:id` | Required | Soft delete (trash)                              |
+
 ## Files Endpoints
 
 | Method | Path                          | Auth     | Description                                 |
@@ -191,6 +201,14 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | GET    | `/api/files/:id`              | Required | Get single file                             |
 | GET    | `/api/files/:id/download-url` | Required | Presigned download URL                      |
 | DELETE | `/api/files/:id`              | Required | Soft delete (trash)                         |
+
+## Shared Links Endpoints
+
+| Method | Path                       | Auth     | Description                              |
+| ------ | -------------------------- | -------- | ---------------------------------------- |
+| POST   | `/api/shared-links`        | Required | Create shared link for a file            |
+| GET    | `/api/shared-links/:token` | Public   | Resolve token → file info + download URL |
+| DELETE | `/api/shared-links/:id`    | Required | Revoke link                              |
 
 ## API Testing
 
@@ -226,6 +244,6 @@ bun run test:integration    # src/integration/ only (starts containers)
 **Pre-push** (before push):
 
 1. `bun format:check` — verify all files are formatted
-2. `cd apps/api && bun test` — full test suite
+2. `cd apps/api && bun run test:unit && bun test src/integration/` — full test suite
 
 Any failing check aborts the operation.

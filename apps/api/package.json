@@ -4,7 +4,7 @@
     "dev": "bun --hot src/server.ts",
     "build": "bun build ./src/server.ts --outdir ./dist",
     "test": "bun test",
-    "test:unit": "bun test src/modules/",
+    "test:unit": "bash -c 'bun test ./src/modules/*/*.interfaces.test.ts ./src/modules/*/*-service.test.ts ./src/modules/*/*.service.test.ts && bun test ./src/modules/*/*.controller.test.ts'",
     "test:integration": "bun test src/integration/",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",

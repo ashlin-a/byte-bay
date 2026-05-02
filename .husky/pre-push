@@ -1,2 +1,2 @@
 bun format:check
-cd apps/api && bun test
+cd apps/api && bun run test:unit && bun test src/integration/
