@@ -27,6 +27,7 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/bytebay
       AWS_ENDPOINT_URL: http://rustfs:9000
       AWS_PRESIGN_ENDPOINT_URL: http://localhost:9000
+      CORS_ORIGIN: http://localhost
     ports:
       - '3000:3000'
     depends_on:
@@ -40,9 +41,10 @@ services:
     ports:
       - '9000:9000'
       - '9001:9001'
+    # Override RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY via environment or .env for non-dev deployments
     environment:
-      RUSTFS_ACCESS_KEY: rustfs
-      RUSTFS_SECRET_KEY: rustfs123
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfs}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfs123}
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: '0.0.0.0:9000'
       RUSTFS_CONSOLE_ADDRESS: '0.0.0.0:9001'

@@ -15,6 +15,14 @@ const authConfig = {
   }),
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 8,
+  },
+  trustedOrigins: process.env.CORS_ORIGIN?.split(',') ?? [
+    'http://localhost:5173',
+  ],
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
   },
 } satisfies BetterAuthOptions;
 

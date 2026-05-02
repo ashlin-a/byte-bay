@@ -2,11 +2,11 @@ import { NextFunction, Request, Response } from 'express';
 
 export const listVersions = async (
   _req: Request<{ fileId: string }>,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ): Promise<void> => {
   try {
-    // TODO
+    res.status(501).json({ success: false, message: 'Not implemented' });
   } catch (error) {
     next(error);
   }

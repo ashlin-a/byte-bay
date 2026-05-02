@@ -4,10 +4,11 @@ import { and, eq } from 'drizzle-orm';
 import { s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
+import { foldersTable } from '../folders/folders.schema.js';
 import { filesTable } from './files.schema.js';
 import { InitiateUploadInput } from './files.interfaces.js';
 
-const PRESIGNED_TTL = 3600;
+const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
 
 export const initiateUpload = async (
   input: InitiateUploadInput,
@@ -79,13 +80,27 @@ export const getDownloadUrl = async (fileId: string, userId: string) => {
     new GetObjectCommand({
       Bucket: S3_BUCKET,
       Key: version.s3Key,
-      ResponseContentDisposition: `attachment; filename="${file.name}"`,
+      ResponseContentDisposition: `attachment; filename="${file.name.replace(/["\r\n\\]/g, '').slice(0, 255)}"`,
     }),
     { expiresIn: PRESIGNED_TTL },
   );
 };
 
 export const listFiles = async (userId: string, folderId?: string) => {
+  if (folderId) {
+    const [folder] = await db
+      .select({ id: foldersTable.id })
+      .from(foldersTable)
+      .where(
+        and(
+          eq(foldersTable.id, folderId),
+          eq(foldersTable.ownerId, userId),
+          eq(foldersTable.isTrashed, false),
+        ),
+      );
+    if (!folder) return [];
+  }
+
   const conditions = [
     eq(filesTable.ownerId, userId),
     eq(filesTable.isTrashed, false),

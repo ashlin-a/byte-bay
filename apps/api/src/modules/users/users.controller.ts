@@ -22,11 +22,12 @@ export const getUserById = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userData = await usersService.getById(req.params.id);
-    if (!userData) {
-      res.status(404).json({ success: false, message: 'User not found' });
+    const userId = res.locals['session'].user.id as string;
+    if (req.params.id !== userId) {
+      res.status(403).json({ success: false, message: 'Forbidden' });
       return;
     }
+    const userData = await usersService.getById(userId);
     res.status(200).json({ success: true, data: userData });
   } catch (error) {
     next(error);

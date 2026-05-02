@@ -25,7 +25,7 @@ export const createSharedLinkSchema = z.object({
   fileVersionId: z.uuid().optional(),
   accessLevel: z.enum(['view']).default('view'),
   expiresAt: z.iso.datetime().optional(),
-  maxDownloads: z.number().int().positive().optional(),
+  maxDownloads: z.number().int().min(1).max(1_000_000).optional(),
 });
 
 export type CreateSharedLinkInput = z.infer<typeof createSharedLinkSchema>;

@@ -1,6 +1,6 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
 import { filesTable } from '../files/files.schema.js';
@@ -14,7 +14,7 @@ import {
 
 export { GoneError, NotFoundError };
 
-const PRESIGNED_TTL = 3600;
+const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
 
 export const findByToken = async (token: string) => {
   const [link] = await db
@@ -79,19 +79,20 @@ export const resolveLink = async (token: string) => {
     .where(eq(fileVersionsTable.id, versionId));
   if (!version) throw new GoneError('File version not found');
 
+  const safeName = file.name.replace(/["\r\n\\]/g, '').slice(0, 255);
   const downloadUrl = await getSignedUrl(
     s3Presign,
     new GetObjectCommand({
       Bucket: S3_BUCKET,
       Key: version.s3Key,
-      ResponseContentDisposition: `attachment; filename="${file.name}"`,
+      ResponseContentDisposition: `attachment; filename="${safeName}"`,
     }),
     { expiresIn: PRESIGNED_TTL },
   );
 
   await db
     .update(sharedLinksTable)
-    .set({ downloadCount: link.downloadCount + 1 })
+    .set({ downloadCount: sql`${sharedLinksTable.downloadCount} + 1` })
     .where(eq(sharedLinksTable.id, link.id));
 
   return {
