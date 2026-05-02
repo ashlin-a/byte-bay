@@ -1,12 +1,21 @@
 import { NextFunction, Request, Response } from 'express';
+import { listEventsQuerySchema } from './audit-events.interfaces.js';
+import * as auditEventsService from './audit-events.service.js';
 
 export const listEvents = async (
-  _req: Request,
-  _res: Response,
+  req: Request,
+  res: Response,
   next: NextFunction,
 ): Promise<void> => {
   try {
-    // TODO
+    const parsed = listEventsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, errors: parsed.error.issues });
+      return;
+    }
+    const userId = res.locals['session'].user.id as string;
+    const events = await auditEventsService.listEvents(userId, parsed.data);
+    res.status(200).json({ success: true, data: events });
   } catch (error) {
     next(error);
   }

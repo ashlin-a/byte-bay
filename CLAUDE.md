@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code (claude.ai/code) working in this repo.
+Claude Code guidance for this repo.
 
 ## Commands
 
@@ -208,12 +208,13 @@ apps/api/src/
     [feature]-service.test.ts      — same role; some modules use hyphen naming
     [feature].controller.test.ts   — HTTP layer (mock service module)
   integration/
-    setup.ts                       — testcontainers bootstrap singleton + helpers
-    auth.integration.test.ts       — real auth flow (real DB, real session cookies)
-    files.integration.test.ts      — real file ops (real DB, real MinIO presign)
+    setup.ts                            — testcontainers bootstrap singleton + helpers
+    auth.integration.test.ts            — real auth flow (real DB, real session cookies)
+    files.integration.test.ts           — real file ops (real DB, real MinIO presign)
+    audit-events.integration.test.ts    — real audit event listing + filtering
 ```
 
-**Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates test bucket, imports app. Containers shared across both test files (singleton bootstrap promise).
+**Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates test bucket, imports app. Containers shared across all test files (singleton bootstrap promise). Always run `bun test src/integration/` — running single file skips shared bootstrap, causes ECONNREFUSED.
 
 **Bun test runner patterns (unit tests):**
 

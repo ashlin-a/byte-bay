@@ -210,6 +210,12 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | GET    | `/api/shared-links/:token` | Public   | Resolve token → file info + download URL |
 | DELETE | `/api/shared-links/:id`    | Required | Revoke link                              |
 
+## Audit Events Endpoints
+
+| Method | Path                | Auth     | Description                                                                                    |
+| ------ | ------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/api/audit-events` | Required | List caller's events; optional `?action=`, `?fileId=`, `?from=`, `?to=`, `?limit=`, `?offset=` |
+
 ## API Testing
 
 The collection lives in `bruno/`. Run with Bruno CLI:
