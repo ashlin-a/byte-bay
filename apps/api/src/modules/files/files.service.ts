@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { and, eq } from 'drizzle-orm';
 import { s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
+import { createEvent } from '../audit-events/audit-events.service.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { foldersTable } from '../folders/folders.schema.js';
 import { filesTable } from './files.schema.js';
@@ -14,7 +15,7 @@ export const initiateUpload = async (
   input: InitiateUploadInput,
   userId: string,
 ) => {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [file] = await tx
       .insert(filesTable)
       .values({
@@ -58,6 +59,13 @@ export const initiateUpload = async (
 
     return { file: { ...file!, currentVersionId: version!.id }, uploadUrl };
   });
+  await createEvent({
+    userId,
+    action: 'file.upload',
+    fileId: result.file.id,
+    metadata: { name: result.file.name, sizeBytes: result.file.sizeBytes },
+  });
+  return result;
 };
 
 export const getDownloadUrl = async (fileId: string, userId: string) => {
@@ -126,5 +134,7 @@ export const trashFile = async (fileId: string, userId: string) => {
     .set({ isTrashed: true })
     .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)))
     .returning();
+  if (file)
+    await createEvent({ userId, action: 'file.trash', fileId: file.id });
   return file ?? null;
 };

@@ -49,6 +49,11 @@ mock.module('../../config/database.js', () => ({
   },
 }));
 
+mock.module('../audit-events/audit-events.service.js', () => ({
+  createEvent: mock(async () => undefined),
+  listEvents: mock(async () => []),
+}));
+
 const { findByToken, createSharedLink, resolveLink, revokeLink } =
   await import('./shared-links.service.js');
 

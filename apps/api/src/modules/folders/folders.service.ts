@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../config/database.js';
+import { createEvent } from '../audit-events/audit-events.service.js';
 import { foldersTable } from './folders.schema.js';
 import type { CreateFolderInput } from './folders.interfaces.js';
 
@@ -29,6 +30,11 @@ export const createFolder = async (
       parentFolderId: input.parentFolderId ?? null,
     })
     .returning();
+  await createEvent({
+    userId: ownerId,
+    action: 'folder.create',
+    metadata: { folderId: folder!.id, name: input.name },
+  });
   return folder!;
 };
 
@@ -50,6 +56,12 @@ export const renameFolder = async (
     .set({ name })
     .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)))
     .returning();
+  if (folder)
+    await createEvent({
+      userId: ownerId,
+      action: 'folder.rename',
+      metadata: { folderId: id, name },
+    });
   return folder ?? null;
 };
 
@@ -59,5 +71,11 @@ export const trashFolder = async (id: string, ownerId: string) => {
     .set({ isTrashed: true })
     .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)))
     .returning();
+  if (folder)
+    await createEvent({
+      userId: ownerId,
+      action: 'folder.trash',
+      metadata: { folderId: id },
+    });
   return folder ?? null;
 };

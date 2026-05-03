@@ -68,6 +68,10 @@ mock.module('../../config/database.js', () => ({
   },
 }));
 
+mock.module('../audit-events/audit-events.service.js', () => ({
+  createEvent: mock(async () => undefined),
+}));
+
 const { getDownloadUrl, getFile, initiateUpload, listFiles, trashFile } =
   await import('./files.service.js');
 

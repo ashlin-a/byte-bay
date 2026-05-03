@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { and, eq, sql } from 'drizzle-orm';
 import { s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
+import { createEvent } from '../audit-events/audit-events.service.js';
 import { filesTable } from '../files/files.schema.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { sharedLinksTable } from './shared-links.schema.js';
@@ -51,6 +52,12 @@ export const createSharedLink = async (
     })
     .returning();
 
+  await createEvent({
+    userId,
+    action: 'shared-link.create',
+    fileId: input.fileId,
+    metadata: { linkId: link!.id },
+  });
   return link!;
 };
 
@@ -95,6 +102,13 @@ export const resolveLink = async (token: string) => {
     .set({ downloadCount: sql`${sharedLinksTable.downloadCount} + 1` })
     .where(eq(sharedLinksTable.id, link.id));
 
+  await createEvent({
+    userId: null,
+    action: 'shared-link.resolve',
+    fileId: link.fileId,
+    metadata: { token },
+  });
+
   return {
     fileName: file.name,
     mimeType: version.mimeType ?? null,
@@ -110,5 +124,11 @@ export const revokeLink = async (id: string, userId: string) => {
       and(eq(sharedLinksTable.id, id), eq(sharedLinksTable.createdBy, userId)),
     )
     .returning();
+  if (link)
+    await createEvent({
+      userId,
+      action: 'shared-link.revoke',
+      metadata: { linkId: id },
+    });
   return link ?? null;
 };
