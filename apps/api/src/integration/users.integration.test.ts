@@ -132,14 +132,14 @@ describe('GET /api/users/:id', () => {
     expect(res.body.success).toBe(false);
   });
 
-  it('404 when user not found', async () => {
+  it('403 when requesting another user', async () => {
     const res = await request(app)
       .get(`/api/users/${UNKNOWN_ID}`)
       .set('Cookie', sessionCookie);
 
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(403);
     expect(res.body.success).toBe(false);
-    expect(res.body.message).toBe('User not found');
+    expect(res.body.message).toBe('Forbidden');
   });
 
   it('200 returns user by ID from real DB', async () => {

@@ -27,14 +27,16 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   }),
 );
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 200,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-  }),
-);
+if (process.env.NODE_ENV !== 'test') {
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 200,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+    }),
+  );
+}
 
 // Custom auth routes first — must precede toNodeHandler so these paths
 // aren't swallowed by the Better Auth wildcard. Each route adds express.json()

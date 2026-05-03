@@ -80,21 +80,17 @@ describe('getUserById', () => {
     expect(json).toHaveBeenCalledWith({ success: true, data: mockUser });
   });
 
-  it('responds 404 when user not found', async () => {
-    mockGetById.mockResolvedValueOnce(null);
-
+  it('responds 403 when requesting another user', async () => {
     const { res, status, json } = makeRes();
     await getUserById(
-      { params: { id: 'missing' } } as Request<{ id: string }>,
+      { params: { id: 'other-user' } } as Request<{ id: string }>,
       res,
       next,
     );
 
-    expect(status).toHaveBeenCalledWith(404);
-    expect(json).toHaveBeenCalledWith({
-      success: false,
-      message: 'User not found',
-    });
+    expect(status).toHaveBeenCalledWith(403);
+    expect(json).toHaveBeenCalledWith({ success: false, message: 'Forbidden' });
+    expect(mockGetById).not.toHaveBeenCalled();
   });
 
   it('delegates error to next', async () => {
@@ -102,7 +98,7 @@ describe('getUserById', () => {
 
     const { res } = makeRes();
     await getUserById(
-      { params: { id: 'x' } } as Request<{ id: string }>,
+      { params: { id: 'user-abc' } } as Request<{ id: string }>,
       res,
       next,
     );
