@@ -11,6 +11,9 @@
 | Runtime & Package Manager | [Bun](https://bun.sh/)                                            |
 | Monorepo Orchestration    | [Turborepo](https://turbo.build/)                                 |
 | Frontend                  | React 19 + Vite 8 (SWC) + TypeScript                              |
+| Routing                   | [TanStack Router v1](https://tanstack.com/router) (file-based)    |
+| Server State              | [TanStack Query v5](https://tanstack.com/query)                   |
+| Styling                   | [Tailwind CSS v4](https://tailwindcss.com/) + Wabi-Sabi theme     |
 | Backend                   | Express 5 + TypeScript + Bun                                      |
 | Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)             |
 | Authentication            | [Better Auth](https://better-auth.com/)                           |
@@ -33,7 +36,9 @@ byte-bay/
 │   │       └── modules/     — feature modules (auth, users, files, folders, …)
 │   └── client/     — React 19 + Vite frontend (:5173)
 │       └── src/
-│           └── lib/         — auth client, shared utilities
+│           ├── lib/         — auth client, API helpers, TanStack Query client, design tokens
+│           ├── routes/      — file-based TanStack Router routes
+│           └── components/  — reusable UI components (Wabi-Sabi themed)
 └── packages/
     ├── eslint-config/       — shared ESLint flat configs
     ├── typescript-config/   — shared tsconfig bases

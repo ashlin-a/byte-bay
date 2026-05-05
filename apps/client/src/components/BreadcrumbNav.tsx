@@ -1,0 +1,72 @@
+import { useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { foldersApi, type Folder } from '../lib/api';
+
+interface BreadcrumbNavProps {
+  folderId?: string;
+}
+
+function useBreadcrumbs(folderId?: string) {
+  const { data: folder } = useQuery<Folder>({
+    queryKey: ['folder', folderId],
+    queryFn: () => foldersApi.get(folderId!),
+    enabled: !!folderId,
+  });
+
+  const { data: parentFolder } = useQuery<Folder>({
+    queryKey: ['folder', folder?.parentFolderId],
+    queryFn: () => foldersApi.get(folder!.parentFolderId!),
+    enabled: !!folder?.parentFolderId,
+  });
+
+  const crumbs: Array<{ id?: string; name: string }> = [{ name: 'Home' }];
+  if (parentFolder)
+    crumbs.push({ id: parentFolder.id, name: parentFolder.name });
+  if (folder) crumbs.push({ id: folder.id, name: folder.name });
+
+  return crumbs;
+}
+
+export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
+  const navigate = useNavigate();
+  const crumbs = useBreadcrumbs(folderId);
+
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center gap-1.5 text-[13px] text-wabi-muted"
+    >
+      {crumbs.map((crumb, i) => {
+        const isLast = i === crumbs.length - 1;
+        return (
+          <span key={crumb.id ?? 'home'} className="flex items-center gap-1.5">
+            {i > 0 && (
+              <span className="text-wabi-border" aria-hidden>
+                /
+              </span>
+            )}
+            {isLast ? (
+              <span className="text-wabi-text">{crumb.name}</span>
+            ) : (
+              <button
+                className="text-wabi-accent hover:underline cursor-pointer border-none bg-transparent text-[13px] p-0 focus-visible:outline-none focus-visible:underline"
+                onClick={() => {
+                  if (crumb.id) {
+                    navigate({
+                      to: '/files/$folderId',
+                      params: { folderId: crumb.id },
+                    });
+                  } else {
+                    navigate({ to: '/files' });
+                  }
+                }}
+              >
+                {crumb.name}
+              </button>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
