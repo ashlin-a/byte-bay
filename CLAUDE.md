@@ -6,23 +6,26 @@ Claude Code guidance for this repo.
 
 All commands use `bun`, run from repo root unless noted.
 
-| Command            | Description                      |
-| ------------------ | -------------------------------- |
-| `bun dev`          | Start all apps in dev/watch mode |
-| `bun build`        | Build all apps and packages      |
-| `bun lint`         | Run ESLint across the monorepo   |
-| `bun format`       | Format all files with Prettier   |
-| `bun format:check` | Check formatting without writing |
-| `bun check-types`  | Type-check all packages          |
+| Command             | Description                                 |
+| ------------------- | ------------------------------------------- |
+| `bun dev`           | Start all apps in dev/watch mode            |
+| `bun build`         | Build all apps and packages                 |
+| `bun lint`          | Run ESLint across the monorepo              |
+| `bun format`        | Format all files with Prettier              |
+| `bun format:check`  | Check formatting without writing            |
+| `bun check-types`   | Type-check all packages                     |
+| `bun run test`      | Run unit + integration tests (needs Docker) |
+| `bun run test:unit` | Unit tests only — no Docker required        |
 
 Single app: `cd` into `apps/api` or `apps/client`, run same commands. API uses `bun --hot src/server.ts` for hot reload; client uses Vite.
+
+> **Warning:** Never run bare `bun test` from the repo root or `apps/api`. It runs all test files in one invocation, triggering a Bun 1.3.13 `mock.module` cross-worker isolation bug that causes ~16 service test failures. Always use `bun run test` or `bun run test:unit`.
 
 Additional API commands (run from `apps/api`):
 
 | Command                                                             | Description                                             |
 | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| `bun test`                                                          | Run all tests (unit + integration)                      |
-| `bun run test:unit`                                                 | Unit tests only (`src/modules/`)                        |
+| `bun run test:unit`                                                 | Unit tests only (two sequential invocations)            |
 | `bun run test:integration`                                          | Integration tests only (`src/integration/`)             |
 | `bun run test:coverage`                                             | Tests with coverage report                              |
 | `bun run check-types`                                               | Type-check the API                                      |
@@ -211,7 +214,12 @@ apps/api/src/
     setup.ts                            — testcontainers bootstrap singleton + helpers
     auth.integration.test.ts            — real auth flow (real DB, real session cookies)
     files.integration.test.ts           — real file ops (real DB, real MinIO presign)
+    auth.integration.test.ts            — real auth flow (real DB, real session cookies)
+    files.integration.test.ts           — real file ops (real DB, real MinIO presign)
+    folders.integration.test.ts         — folder CRUD + cascade trash
+    shared-links.integration.test.ts    — link create/resolve/revoke
     audit-events.integration.test.ts    — real audit event listing + filtering
+    users.integration.test.ts           — user profile endpoints
 ```
 
 **Integration tests require Docker running.** `setup.ts` starts `postgres:17-alpine` and `minio/minio`, runs all Drizzle migrations, creates test bucket, imports app. Containers shared across all test files (singleton bootstrap promise). Always run `bun test src/integration/` — running single file skips shared bootstrap, causes ECONNREFUSED.

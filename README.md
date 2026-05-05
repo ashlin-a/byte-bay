@@ -128,26 +128,29 @@ bun dev              # from repo root
 
 From the repo root:
 
-| Command            | Description                      |
-| ------------------ | -------------------------------- |
-| `bun dev`          | Start all apps in watch mode     |
-| `bun build`        | Build all apps and packages      |
-| `bun lint`         | Run ESLint across the monorepo   |
-| `bun format`       | Format all files with Prettier   |
-| `bun format:check` | Check formatting without writing |
-| `bun check-types`  | Type-check all packages          |
+| Command             | Description                                 |
+| ------------------- | ------------------------------------------- |
+| `bun dev`           | Start all apps in watch mode                |
+| `bun build`         | Build all apps and packages                 |
+| `bun lint`          | Run ESLint across the monorepo              |
+| `bun format`        | Format all files with Prettier              |
+| `bun format:check`  | Check formatting without writing            |
+| `bun check-types`   | Type-check all packages                     |
+| `bun run test`      | Run unit + integration tests (needs Docker) |
+| `bun run test:unit` | Unit tests only — no Docker required        |
 
 From `apps/api`:
 
-| Command                    | Description                        |
-| -------------------------- | ---------------------------------- |
-| `bun test`                 | Run all tests (unit + integration) |
-| `bun run test:unit`        | Unit tests only                    |
-| `bun run test:integration` | Integration tests only             |
-| `bun run test:coverage`    | Tests with coverage report         |
-| `bun run db:generate`      | Generate Drizzle migration files   |
-| `bun run db:migrate`       | Apply migrations to the database   |
-| `bun run db:studio`        | Open Drizzle Studio                |
+| Command                    | Description                      |
+| -------------------------- | -------------------------------- |
+| `bun run test:unit`        | Unit tests only                  |
+| `bun run test:integration` | Integration tests only           |
+| `bun run test:coverage`    | Tests with coverage report       |
+| `bun run db:generate`      | Generate Drizzle migration files |
+| `bun run db:migrate`       | Apply migrations to the database |
+| `bun run db:studio`        | Open Drizzle Studio              |
+
+> **Never run bare `bun test` from the repo root or `apps/api`.** It triggers a Bun 1.3.13 `mock.module` isolation bug and causes ~16 unit test failures. Use `bun run test` or `bun run test:unit` instead.
 
 ## API Architecture
 
@@ -184,23 +187,23 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 
 ## Folders Endpoints
 
-| Method | Path               | Auth     | Description                                      |
-| ------ | ------------------ | -------- | ------------------------------------------------ |
-| GET    | `/api/folders`     | Required | List folders; optional `?parentFolderId=` filter |
-| POST   | `/api/folders`     | Required | Create folder                                    |
-| GET    | `/api/folders/:id` | Required | Get single folder                                |
-| PATCH  | `/api/folders/:id` | Required | Rename folder                                    |
-| DELETE | `/api/folders/:id` | Required | Soft delete (trash)                              |
+| Method | Path               | Auth     | Description                                                     |
+| ------ | ------------------ | -------- | --------------------------------------------------------------- |
+| GET    | `/api/folders`     | Required | List folders; optional `?parentFolderId=` filter                |
+| POST   | `/api/folders`     | Required | Create folder                                                   |
+| GET    | `/api/folders/:id` | Required | Get single folder                                               |
+| PATCH  | `/api/folders/:id` | Required | Rename folder                                                   |
+| DELETE | `/api/folders/:id` | Required | Soft delete (trash) — cascades to child folders and their files |
 
 ## Files Endpoints
 
-| Method | Path                          | Auth     | Description                                 |
-| ------ | ----------------------------- | -------- | ------------------------------------------- |
-| POST   | `/api/files`                  | Required | Initiate upload — returns presigned PUT URL |
-| GET    | `/api/files`                  | Required | List files (excludes trashed)               |
-| GET    | `/api/files/:id`              | Required | Get single file                             |
-| GET    | `/api/files/:id/download-url` | Required | Presigned download URL                      |
-| DELETE | `/api/files/:id`              | Required | Soft delete (trash)                         |
+| Method | Path                          | Auth     | Description                                                                         |
+| ------ | ----------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| POST   | `/api/files`                  | Required | Initiate upload — returns presigned PUT URL; `mimeType` validated against allowlist |
+| GET    | `/api/files`                  | Required | List files (excludes trashed)                                                       |
+| GET    | `/api/files/:id`              | Required | Get single file                                                                     |
+| GET    | `/api/files/:id/download-url` | Required | Presigned download URL                                                              |
+| DELETE | `/api/files/:id`              | Required | Soft delete (trash)                                                                 |
 
 ## Shared Links Endpoints
 
@@ -233,11 +236,16 @@ Unit tests live alongside each module. Integration tests use [testcontainers](ht
 **Requires Docker running.**
 
 ```bash
-cd apps/api
-bun test                    # all tests (unit + integration)
+# From repo root (preferred):
+bun run test        # unit + integration (needs Docker)
+bun run test:unit   # unit only
+
+# From apps/api:
 bun run test:unit           # src/modules/ only
 bun run test:integration    # src/integration/ only (starts containers)
 ```
+
+> **Do not run bare `bun test`** — see warning in Commands section above.
 
 ## Git Workflow
 
