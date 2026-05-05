@@ -1,6 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../../config/database.js';
 import { createEvent } from '../audit-events/audit-events.service.js';
+import { filesTable } from '../files/files.schema.js';
 import { foldersTable } from './folders.schema.js';
 import type { CreateFolderInput } from './folders.interfaces.js';
 
@@ -67,15 +68,40 @@ export const renameFolder = async (
 
 export const trashFolder = async (id: string, ownerId: string) => {
   const [folder] = await db
+    .select()
+    .from(foldersTable)
+    .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)));
+
+  if (!folder) return null;
+
+  const rows = await db.execute<{ id: string }>(sql`
+    WITH RECURSIVE subtree AS (
+      SELECT id FROM folders WHERE id = ${id} AND owner_id = ${ownerId}
+      UNION ALL
+      SELECT f.id FROM folders f
+      INNER JOIN subtree s ON f.parent_folder_id = s.id
+      WHERE f.owner_id = ${ownerId}
+    )
+    SELECT id FROM subtree
+  `);
+
+  const folderIds = rows.map((r: { id: string }) => r.id);
+
+  await db
     .update(foldersTable)
     .set({ isTrashed: true })
-    .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)))
-    .returning();
-  if (folder)
-    await createEvent({
-      userId: ownerId,
-      action: 'folder.trash',
-      metadata: { folderId: id },
-    });
-  return folder ?? null;
+    .where(inArray(foldersTable.id, folderIds));
+
+  await db
+    .update(filesTable)
+    .set({ isTrashed: true })
+    .where(inArray(filesTable.folderId, folderIds));
+
+  await createEvent({
+    userId: ownerId,
+    action: 'folder.trash',
+    metadata: { folderId: id },
+  });
+
+  return { ...folder, isTrashed: true };
 };

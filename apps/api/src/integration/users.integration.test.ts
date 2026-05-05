@@ -15,8 +15,6 @@ const TEST_USER = {
   password: 'password123',
 };
 
-const UNKNOWN_ID = 'unknown-user-id-that-does-not-exist';
-
 const ctx = await getTestContext();
 app = ctx.app;
 sql = ctx.sql;
@@ -120,37 +118,5 @@ describe('PATCH /api/users/me', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.email).toBe(TEST_USER.email);
-  });
-});
-
-// --- GET /api/users/:id ------------------------------------------------------
-
-describe('GET /api/users/:id', () => {
-  it('401 when unauthenticated', async () => {
-    const res = await request(app).get(`/api/users/${userId}`);
-    expect(res.status).toBe(401);
-    expect(res.body.success).toBe(false);
-  });
-
-  it('403 when requesting another user', async () => {
-    const res = await request(app)
-      .get(`/api/users/${UNKNOWN_ID}`)
-      .set('Cookie', sessionCookie);
-
-    expect(res.status).toBe(403);
-    expect(res.body.success).toBe(false);
-    expect(res.body.message).toBe('Forbidden');
-  });
-
-  it('200 returns user by ID from real DB', async () => {
-    const res = await request(app)
-      .get(`/api/users/${userId}`)
-      .set('Cookie', sessionCookie);
-
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.id).toBe(userId);
-    expect(res.body.data.email).toBe(TEST_USER.email);
-    expect(res.body.data.name).toBe(TEST_USER.name);
   });
 });

@@ -16,6 +16,4 @@ router.patch(
   validate(updateMeSchema),
   usersController.updateMe,
 );
-router.get('/:id', usersController.getUserById);
-
 export default router;

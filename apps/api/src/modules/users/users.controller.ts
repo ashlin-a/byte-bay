@@ -16,24 +16,6 @@ export const getMe = async (
   }
 };
 
-export const getUserById = async (
-  req: Request<{ id: string }>,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
-  try {
-    const userId = res.locals['session'].user.id as string;
-    if (req.params.id !== userId) {
-      res.status(403).json({ success: false, message: 'Forbidden' });
-      return;
-    }
-    const userData = await usersService.getById(userId);
-    res.status(200).json({ success: true, data: userData });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const updateMe = async (
   req: Request<object, object, UpdateMeInput>,
   res: Response,

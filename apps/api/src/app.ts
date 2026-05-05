@@ -18,7 +18,15 @@ const app: Application = express();
 // Trust first proxy (nginx in Docker) so rate limiter reads real client IP
 app.set('trust proxy', 1);
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+      },
+    },
+  }),
+);
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN?.split(',') ?? 'http://localhost:5173',

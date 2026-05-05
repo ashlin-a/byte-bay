@@ -93,6 +93,20 @@ describe('POST /api/files', () => {
     expect(res.body.success).toBe(false);
   });
 
+  it('400 when mimeType is not in allowlist', async () => {
+    const res = await request(app)
+      .post('/api/files')
+      .set('Cookie', sessionCookie)
+      .send({
+        name: 'evil.exe',
+        sizeBytes: 1024,
+        mimeType: 'application/x-msdownload',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
   it('201 creates DB records and returns valid presigned PUT URL', async () => {
     const res = await request(app)
       .post('/api/files')

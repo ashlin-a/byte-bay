@@ -19,11 +19,16 @@ const mockUpdateWhere = mock(() => ({ returning: mockUpdateReturning }));
 const mockUpdateSet = mock(() => ({ where: mockUpdateWhere }));
 const mockDbUpdate = mock(() => ({ set: mockUpdateSet }));
 
+const mockDbExecute = mock<() => Promise<Array<{ id: string }>>>(() =>
+  Promise.resolve([]),
+);
+
 mock.module('../../config/database.js', () => ({
   db: {
     select: mockDbSelect,
     insert: mockDbInsert,
     update: mockDbUpdate,
+    execute: mockDbExecute,
   },
 }));
 
@@ -65,6 +70,10 @@ const clearUpdateMocks = () => {
   mockUpdateWhere.mockClear();
   mockUpdateSet.mockClear();
   mockDbUpdate.mockClear();
+};
+
+const clearExecuteMocks = () => {
+  mockDbExecute.mockClear();
 };
 
 // --- Tests -------------------------------------------------------------------
@@ -126,17 +135,32 @@ describe('renameFolder', () => {
 });
 
 describe('trashFolder', () => {
-  beforeEach(clearUpdateMocks);
+  beforeEach(() => {
+    clearSelectMocks();
+    clearUpdateMocks();
+    clearExecuteMocks();
+  });
 
   it('returns null when not found', async () => {
+    // default mockWhere returns [] — ownership check fails
     const result = await trashFolder('folder-1', 'user-1');
     expect(result).toBeNull();
   });
 
-  it('returns trashed folder', async () => {
-    const trashed = { ...mockFolder, isTrashed: true };
-    mockUpdateReturning.mockResolvedValueOnce([trashed]);
+  it('returns trashed folder with isTrashed true', async () => {
+    mockWhere.mockResolvedValueOnce([mockFolder]);
+    mockDbExecute.mockResolvedValueOnce([{ id: 'folder-1' }]);
     const result = await trashFolder('folder-1', 'user-1');
     expect(result?.isTrashed).toBe(true);
+  });
+
+  it('cascades: calls update for both folders and files tables', async () => {
+    mockWhere.mockResolvedValueOnce([mockFolder]);
+    mockDbExecute.mockResolvedValueOnce([
+      { id: 'folder-1' },
+      { id: 'folder-2' },
+    ]);
+    await trashFolder('folder-1', 'user-1');
+    expect(mockDbUpdate).toHaveBeenCalledTimes(2);
   });
 });

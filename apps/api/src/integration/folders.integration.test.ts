@@ -268,4 +268,41 @@ describe('DELETE /api/folders/:id', () => {
       await sql`SELECT is_trashed FROM folders WHERE id = ${folder.id}`;
     expect(rows[0]!.is_trashed).toBe(true);
   });
+
+  it('cascades trash to nested child folders', async () => {
+    const parent = await createFolder('Parent');
+    const child = await createFolder('Child', parent.id);
+    const grandchild = await createFolder('Grandchild', child.id);
+
+    const res = await request(app)
+      .delete(`/api/folders/${parent.id}`)
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+
+    const rows = await sql`
+      SELECT id, is_trashed FROM folders
+      WHERE id IN (${parent.id}, ${child.id}, ${grandchild.id})
+      ORDER BY created_at
+    `;
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.is_trashed)).toBe(true);
+  });
+
+  it('cascades trash to files inside trashed folders', async () => {
+    const folder = await createFolder('WithFiles');
+
+    const upload = await request(app)
+      .post('/api/files')
+      .set('Cookie', sessionCookie)
+      .send({ name: 'doc.txt', sizeBytes: 100, folderId: folder.id });
+    const fileId = upload.body.data.file.id as string;
+
+    await request(app)
+      .delete(`/api/folders/${folder.id}`)
+      .set('Cookie', sessionCookie);
+
+    const rows = await sql`SELECT is_trashed FROM files WHERE id = ${fileId}`;
+    expect(rows[0]!.is_trashed).toBe(true);
+  });
 });

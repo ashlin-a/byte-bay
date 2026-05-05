@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { initiateUploadSchema } from './files.interfaces.js';
+import {
+  initiateUploadSchema,
+  ALLOWED_MIME_TYPES,
+} from './files.interfaces.js';
 
 describe('initiateUploadSchema', () => {
   const valid = { name: 'report.pdf', sizeBytes: 2048 };
@@ -57,5 +60,31 @@ describe('initiateUploadSchema', () => {
 
   it('rejects missing required fields', () => {
     expect(initiateUploadSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('rejects disallowed MIME type', () => {
+    expect(
+      initiateUploadSchema.safeParse({
+        ...valid,
+        mimeType: 'application/x-msdownload',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects MIME type exceeding 127 chars', () => {
+    expect(
+      initiateUploadSchema.safeParse({ ...valid, mimeType: 'a'.repeat(128) })
+        .success,
+    ).toBe(false);
+  });
+
+  it('accepts all entries in ALLOWED_MIME_TYPES', () => {
+    for (const mime of ALLOWED_MIME_TYPES) {
+      const result = initiateUploadSchema.safeParse({
+        ...valid,
+        mimeType: mime,
+      });
+      expect(result.success, `Expected ${mime} to pass`).toBe(true);
+    }
   });
 });

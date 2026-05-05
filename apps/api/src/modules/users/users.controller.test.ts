@@ -10,7 +10,7 @@ mock.module('./users.service.js', () => ({
   updateMe: mockUpdateMe,
 }));
 
-const { getMe, getUserById, updateMe } = await import('./users.controller.js');
+const { getMe, updateMe } = await import('./users.controller.js');
 
 // --- Helpers -----------------------------------------------------------------
 
@@ -60,49 +60,6 @@ describe('getMe', () => {
     const { res } = makeRes();
     await getMe({} as Request, res, next);
     expect(next).toHaveBeenCalledWith(error);
-  });
-});
-
-// --- getUserById -------------------------------------------------------------
-
-describe('getUserById', () => {
-  it('responds 200 when user found', async () => {
-    mockGetById.mockResolvedValueOnce(mockUser);
-
-    const { res, status, json } = makeRes();
-    await getUserById(
-      { params: { id: 'user-abc' } } as Request<{ id: string }>,
-      res,
-      next,
-    );
-
-    expect(status).toHaveBeenCalledWith(200);
-    expect(json).toHaveBeenCalledWith({ success: true, data: mockUser });
-  });
-
-  it('responds 403 when requesting another user', async () => {
-    const { res, status, json } = makeRes();
-    await getUserById(
-      { params: { id: 'other-user' } } as Request<{ id: string }>,
-      res,
-      next,
-    );
-
-    expect(status).toHaveBeenCalledWith(403);
-    expect(json).toHaveBeenCalledWith({ success: false, message: 'Forbidden' });
-    expect(mockGetById).not.toHaveBeenCalled();
-  });
-
-  it('delegates error to next', async () => {
-    mockGetById.mockRejectedValueOnce(new Error('db'));
-
-    const { res } = makeRes();
-    await getUserById(
-      { params: { id: 'user-abc' } } as Request<{ id: string }>,
-      res,
-      next,
-    );
-    expect(next).toHaveBeenCalled();
   });
 });
 
