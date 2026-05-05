@@ -150,21 +150,30 @@ class ConflictError extends Error {
 Bruno collection in `bruno/`. Run with `@usebruno/cli` (dev dep at repo root).
 
 ```bash
-cd bruno && bunx bru run --env local          # full collection
-cd bruno && bunx bru run 01-auth --env local  # single folder
+cd bruno && bunx bru run --env local            # full collection
+cd bruno && bunx bru run 02-folders --env local # single folder
 ```
 
 **Folder order matters** — Bruno executes folders alphabetically:
 
-| Folder         | Contents                                        |
-| -------------- | ----------------------------------------------- |
-| `01-auth/`     | sign-up, sign-in, me                            |
-| `02-files/`    | initiate-upload, list, get, download-url, trash |
-| `03-teardown/` | sign-out                                        |
+| Folder             | Contents                                             | Vars produced                     |
+| ------------------ | ---------------------------------------------------- | --------------------------------- |
+| `01-auth/`         | sign-up, sign-in, me                                 | `sessionCookie`, `testEmail`      |
+| `02-folders/`      | create, list, get, rename, create-child, move, trash | `folderId`, `childFolderId`       |
+| `03-files/`        | initiate-upload, list, get, download-url, move       | `fileId`, `uploadUrl`             |
+| `04-shared-links/` | create, resolve (public — no auth), revoke           | `sharedLinkToken`, `sharedLinkId` |
+| `05-audit-events/` | list                                                 | —                                 |
+| `06-teardown/`     | trash-file, sign-out                                 | —                                 |
+
+Trash deferred to `06-teardown/` so `04-shared-links/` can resolve a live file.
 
 Session cookie set in `01-auth/02-sign-in` (post-response script) flows into all subsequent requests. Sign-out last — doesn't invalidate session mid-run.
 
-Environment vars in `bruno/environments/local.bru`. Post-response scripts set runtime vars (`sessionCookie`, `fileId`, `uploadUrl`).
+**Secrets:** `bruno/.env` (gitignored) holds `TEST_PASSWORD`. Copy from `bruno/.env.example`. Referenced in `.bru` files via `{{$dotenv TEST_PASSWORD}}`.
+
+Environment vars in `bruno/environments/local.bru`. Post-response scripts set runtime vars (`sessionCookie`, `fileId`, `uploadUrl`, `folderId`, `childFolderId`, `sharedLinkToken`, `sharedLinkId`).
+
+Each folder has a `README.md` explaining sequence, var flow, and edge cases.
 
 **Better Auth POST routes** (sign-out, sign-in) require `Origin` header or return 403 `MISSING_OR_NULL_ORIGIN`.
 
