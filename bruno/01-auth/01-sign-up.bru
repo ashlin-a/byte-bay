@@ -4,6 +4,12 @@ meta {
   seq: 1
 }
 
+docs {
+  Creates a new user account. Generates a unique timestamped email each run via
+  the pre-request script so the collection can run repeatedly without conflicts.
+  Saves the email to the testEmail var for use in the sign-in step.
+}
+
 post {
   url: {{baseUrl}}/api/auth/sign-up
   body: json
@@ -19,7 +25,7 @@ body:json {
   {
     "name": "Test User",
     "email": "{{testEmail}}",
-    "password": "password123"
+    "password": "{{$dotenv TEST_PASSWORD}}"
   }
 }
 

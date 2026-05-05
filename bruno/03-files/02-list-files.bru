@@ -4,6 +4,12 @@ meta {
   seq: 2
 }
 
+docs {
+  Returns all non-trashed files owned by the authenticated user.
+  Accepts an optional ?folderId= query param to filter by folder.
+  Files in trashed folders are also excluded.
+}
+
 get {
   url: {{baseUrl}}/api/files
   body: none

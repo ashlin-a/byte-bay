@@ -4,6 +4,12 @@ meta {
   seq: 4
 }
 
+docs {
+  Generates a short-lived presigned S3 GET URL for the file's current version.
+  The URL can be used to download the file directly from S3 without authentication.
+  TTL is controlled by the PRESIGNED_URL_TTL env var (default 3600s).
+}
+
 get {
   url: {{baseUrl}}/api/files/{{fileId}}/download-url
   body: none

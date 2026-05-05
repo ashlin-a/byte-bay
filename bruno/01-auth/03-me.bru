@@ -4,6 +4,11 @@ meta {
   seq: 3
 }
 
+docs {
+  Returns the currently authenticated user and session. Useful for verifying the
+  session cookie is valid before proceeding to resource endpoints.
+}
+
 get {
   url: {{baseUrl}}/api/auth/me
   body: none

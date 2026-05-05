@@ -1,7 +1,12 @@
 meta {
   name: Sign Out
   type: http
-  seq: 4
+  seq: 2
+}
+
+docs {
+  Signs out the current session. Better Auth requires the Origin header on this route or it returns 403.
+  Runs last to keep the session cookie valid throughout the entire collection run.
 }
 
 post {

@@ -1,0 +1,34 @@
+meta {
+  name: Move Folder
+  type: http
+  seq: 6
+}
+
+docs {
+  Moves a folder to a new parent by sending { parentFolderId } in the PATCH body.
+  Pass null to move to root. The service uses a recursive CTE to detect circular
+  moves — moving a folder into its own subtree returns 400.
+  This step moves the child folder back to root to test the null case.
+}
+
+patch {
+  url: {{baseUrl}}/api/folders/{{childFolderId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+body:json {
+  {
+    "parentFolderId": null
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.parentFolderId: isNull
+}

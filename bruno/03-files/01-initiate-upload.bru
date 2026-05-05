@@ -4,6 +4,13 @@ meta {
   seq: 1
 }
 
+docs {
+  Creates the file record in the database and returns a presigned S3 PUT URL.
+  The client uploads file bytes directly to that URL — the API never proxies bytes.
+  mimeType is validated against an allowlist of ~36 types. sizeBytes max is 5 GiB.
+  Saves fileId and uploadUrl vars for use in downstream steps.
+}
+
 post {
   url: {{baseUrl}}/api/files
   body: json

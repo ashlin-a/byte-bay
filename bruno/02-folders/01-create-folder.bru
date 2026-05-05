@@ -1,0 +1,40 @@
+meta {
+  name: Create Folder
+  type: http
+  seq: 1
+}
+
+docs {
+  Creates a new root-level folder for the authenticated user.
+  Optionally accepts parentFolderId to nest inside an existing folder.
+  Saves the folderId var for use in downstream folder and file steps.
+}
+
+post {
+  url: {{baseUrl}}/api/folders
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+body:json {
+  {
+    "name": "My Documents"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar('folderId', res.body.data.id);
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.name: eq My Documents
+  res.body.data.parentFolderId: isNull
+}

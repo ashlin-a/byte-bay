@@ -1,0 +1,25 @@
+meta {
+  name: Resolve Shared Link
+  type: http
+  seq: 2
+}
+
+docs {
+  Public endpoint — no authentication required. Looks up a shared link by its token
+  and returns the file name, MIME type, and a presigned S3 download URL.
+  Returns 404 if the token does not exist, 410 Gone if the link is expired or revoked,
+  or if maxDownloads has been reached.
+}
+
+get {
+  url: {{baseUrl}}/api/shared-links/{{sharedLinkToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.downloadUrl: isDefined
+  res.body.data.fileName: isDefined
+}

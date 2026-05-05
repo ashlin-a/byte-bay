@@ -1,0 +1,28 @@
+meta {
+  name: Trash Folder
+  type: http
+  seq: 7
+}
+
+docs {
+  Soft-deletes a folder and all descendants using a recursive CTE.
+  Files inside any trashed folder are also marked isTrashed = true.
+  This step trashes the child folder only — the parent (folderId) stays alive
+  so the move-file step in 03-files can use it as a target.
+}
+
+delete {
+  url: {{baseUrl}}/api/folders/{{childFolderId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.isTrashed: eq true
+}

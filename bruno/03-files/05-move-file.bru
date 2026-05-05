@@ -1,0 +1,33 @@
+meta {
+  name: Move File
+  type: http
+  seq: 5
+}
+
+docs {
+  Moves a file into a different folder or back to the root (folderId: null).
+  Target folder must exist, be owned by the same user, and not be trashed.
+  Uses the folderId var set by the create-folder step in 02-folders.
+}
+
+patch {
+  url: {{baseUrl}}/api/files/{{fileId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+body:json {
+  {
+    "folderId": "{{folderId}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.folderId: eq {{folderId}}
+}

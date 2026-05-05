@@ -1,0 +1,27 @@
+meta {
+  name: List Folders
+  type: http
+  seq: 2
+}
+
+docs {
+  Returns all non-trashed folders owned by the authenticated user.
+  Accepts an optional ?parentFolderId= query param to filter by parent.
+  Omitting the param returns all folders regardless of nesting level.
+}
+
+get {
+  url: {{baseUrl}}/api/folders
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isArray
+}

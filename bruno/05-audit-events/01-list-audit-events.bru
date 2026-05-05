@@ -1,0 +1,29 @@
+meta {
+  name: List Audit Events
+  type: http
+  seq: 1
+}
+
+docs {
+  Returns a paginated list of audit events for the authenticated user.
+  Query params: fileId (UUID), action (string), from/to (ISO 8601), limit (1–100, default 50), offset (default 0).
+  Events are emitted on all write operations: file.upload, file.move, file.trash,
+  folder.create, folder.rename, folder.move, folder.trash.
+  By this point in the collection run several events should be present.
+}
+
+get {
+  url: {{baseUrl}}/api/audit-events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data: isArray
+}

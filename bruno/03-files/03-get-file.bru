@@ -4,6 +4,11 @@ meta {
   seq: 3
 }
 
+docs {
+  Returns a single file record by ID. Enforces ownership — returns 404 if the file
+  belongs to a different user or does not exist.
+}
+
 get {
   url: {{baseUrl}}/api/files/{{fileId}}
   body: none

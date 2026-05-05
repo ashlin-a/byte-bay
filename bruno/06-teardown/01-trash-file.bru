@@ -1,7 +1,13 @@
 meta {
   name: Trash File
   type: http
-  seq: 5
+  seq: 1
+}
+
+docs {
+  Soft-deletes the file created in the files section. Runs before sign-out so the
+  file is still owned by the authenticated user. Trashed files are excluded from
+  GET /api/files listings but remain in the database.
 }
 
 delete {
