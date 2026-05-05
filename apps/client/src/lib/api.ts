@@ -1,4 +1,5 @@
-// Typed fetch helpers. Vite proxy routes /api/* → http://localhost:3000
+import axios from 'axios';
+import { z } from 'zod';
 
 class ApiError extends Error {
   constructor(
@@ -10,105 +11,135 @@ class ApiError extends Error {
   }
 }
 
+const apiClient = axios.create({
+  baseURL: '/api',
+  withCredentials: true,
+});
+
 async function request<T>(
+  schema: z.ZodType<T>,
   method: string,
   path: string,
   body?: unknown,
   params?: Record<string, string | undefined>,
 ): Promise<T> {
-  let url = `/api${path}`;
-  if (params) {
-    const qs = new URLSearchParams(
-      Object.entries(params).filter(([, v]) => v !== undefined) as [
-        string,
-        string,
-      ][],
-    );
-    if (qs.size) url += `?${qs}`;
+  const filteredParams = params
+    ? Object.fromEntries(
+        Object.entries(params).filter(([, v]) => v !== undefined),
+      )
+    : undefined;
+
+  try {
+    const res = await apiClient.request<{ data: unknown }>({
+      method,
+      url: path,
+      data: body,
+      params: filteredParams,
+    });
+    return schema.parse(res.data.data);
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response) {
+      const json = err.response.data ?? {};
+      throw new ApiError(
+        err.response.status,
+        json.message ?? err.message,
+        json.errors,
+      );
+    }
+    throw err;
   }
-  const res = await fetch(url, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: 'include',
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(res.status, json.message ?? res.statusText, json.errors);
-  }
-  return json.data as T;
 }
 
-const get = <T>(path: string, params?: Record<string, string | undefined>) =>
-  request<T>('GET', path, undefined, params);
-const post = <T>(path: string, body: unknown) => request<T>('POST', path, body);
-const patch = <T>(path: string, body: unknown) =>
-  request<T>('PATCH', path, body);
-const del = <T>(path: string) => request<T>('DELETE', path);
+const get = <T>(
+  schema: z.ZodType<T>,
+  path: string,
+  params?: Record<string, string | undefined>,
+) => request(schema, 'GET', path, undefined, params);
 
-// ── Types ──────────────────────────────────────────────────────────────────
+const post = <T>(schema: z.ZodType<T>, path: string, body: unknown) =>
+  request(schema, 'POST', path, body);
 
-export interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  image: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+const patch = <T>(schema: z.ZodType<T>, path: string, body: unknown) =>
+  request(schema, 'PATCH', path, body);
 
-export interface Folder {
-  id: string;
-  ownerId: string;
-  name: string;
-  parentFolderId: string | null;
-  createdAt: string;
-  updatedAt: string;
-  isTrashed: boolean;
-}
+const del = <T>(schema: z.ZodType<T>, path: string) =>
+  request(schema, 'DELETE', path);
 
-export interface FileRecord {
-  id: string;
-  ownerId: string;
-  folderId: string | null;
-  name: string;
-  mimeType: string | null;
-  sizeBytes: number | null;
-  currentVersionId: string | null;
-  createdAt: string;
-  updatedAt: string;
-  isTrashed: boolean;
-}
+// ── Schemas & Types ────────────────────────────────────────────────────────
 
-export interface SharedLink {
-  id: string;
-  fileId: string;
-  fileVersionId: string | null;
-  createdBy: string;
-  token: string;
-  accessLevel: 'view';
-  expiresAt: string | null;
-  maxDownloads: number | null;
-  downloadCount: number;
-  isRevoked: boolean;
-  createdAt: string;
-}
+export const UserProfileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  emailVerified: z.boolean(),
+  image: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-export interface AuditEvent {
-  id: number;
-  userId: string | null;
-  action: string;
-  fileId: string | null;
-  fileVersionId: string | null;
-  metadata: Record<string, unknown> | null;
-  createdAt: string;
-}
+export const FolderSchema = z.object({
+  id: z.string(),
+  ownerId: z.string(),
+  name: z.string(),
+  parentFolderId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  isTrashed: z.boolean(),
+});
+export type Folder = z.infer<typeof FolderSchema>;
 
-export interface InitiateUploadResult {
-  file: FileRecord;
-  uploadUrl: string;
-}
+export const FileRecordSchema = z.object({
+  id: z.string(),
+  ownerId: z.string(),
+  folderId: z.string().nullable(),
+  name: z.string(),
+  mimeType: z.string().nullable(),
+  sizeBytes: z.number().nullable(),
+  currentVersionId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  isTrashed: z.boolean(),
+});
+export type FileRecord = z.infer<typeof FileRecordSchema>;
+
+export const SharedLinkSchema = z.object({
+  id: z.string(),
+  fileId: z.string(),
+  fileVersionId: z.string().nullable(),
+  createdBy: z.string(),
+  token: z.string(),
+  accessLevel: z.literal('view'),
+  expiresAt: z.string().nullable(),
+  maxDownloads: z.number().nullable(),
+  downloadCount: z.number(),
+  isRevoked: z.boolean(),
+  createdAt: z.string(),
+});
+export type SharedLink = z.infer<typeof SharedLinkSchema>;
+
+export const AuditEventSchema = z.object({
+  id: z.number(),
+  userId: z.string().nullable(),
+  action: z.string(),
+  fileId: z.string().nullable(),
+  fileVersionId: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: z.string(),
+});
+export type AuditEvent = z.infer<typeof AuditEventSchema>;
+
+export const InitiateUploadResultSchema = z.object({
+  file: FileRecordSchema,
+  uploadUrl: z.string(),
+});
+export type InitiateUploadResult = z.infer<typeof InitiateUploadResultSchema>;
+
+export const ResolvedSharedLinkSchema = z.object({
+  link: SharedLinkSchema,
+  file: FileRecordSchema,
+});
+export type ResolvedSharedLink = z.infer<typeof ResolvedSharedLinkSchema>;
 
 // ── Auth ────────────────────────────────────────────────────────────────────
 
@@ -120,7 +151,7 @@ export interface SignUpInput {
 
 export const authApi = {
   signUp: (body: SignUpInput) =>
-    post<{ user: UserProfile }>('/auth/sign-up', body),
+    post(z.object({ user: UserProfileSchema }), '/auth/sign-up', body),
 };
 
 // ── Folders ─────────────────────────────────────────────────────────────────
@@ -137,12 +168,12 @@ export interface UpdateFolderInput {
 
 export const foldersApi = {
   list: (parentFolderId?: string) =>
-    get<Folder[]>('/folders', { parentFolderId }),
-  create: (body: CreateFolderInput) => post<Folder>('/folders', body),
-  get: (id: string) => get<Folder>(`/folders/${id}`),
+    get(z.array(FolderSchema), '/folders', { parentFolderId }),
+  create: (body: CreateFolderInput) => post(FolderSchema, '/folders', body),
+  get: (id: string) => get(FolderSchema, `/folders/${id}`),
   update: (id: string, body: UpdateFolderInput) =>
-    patch<Folder>(`/folders/${id}`, body),
-  trash: (id: string) => del<Folder>(`/folders/${id}`),
+    patch(FolderSchema, `/folders/${id}`, body),
+  trash: (id: string) => del(FolderSchema, `/folders/${id}`),
 };
 
 // ── Files ────────────────────────────────────────────────────────────────────
@@ -155,15 +186,16 @@ export interface InitiateUploadInput {
 }
 
 export const filesApi = {
-  list: (folderId?: string) => get<FileRecord[]>('/files', { folderId }),
+  list: (folderId?: string) =>
+    get(z.array(FileRecordSchema), '/files', { folderId }),
   initiateUpload: (body: InitiateUploadInput) =>
-    post<InitiateUploadResult>('/files', body),
-  get: (id: string) => get<FileRecord>(`/files/${id}`),
+    post(InitiateUploadResultSchema, '/files', body),
+  get: (id: string) => get(FileRecordSchema, `/files/${id}`),
   getDownloadUrl: (id: string) =>
-    get<{ url: string }>(`/files/${id}/download-url`),
+    get(z.object({ url: z.string() }), `/files/${id}/download-url`),
   move: (id: string, folderId: string | null) =>
-    patch<FileRecord>(`/files/${id}`, { folderId }),
-  trash: (id: string) => del<FileRecord>(`/files/${id}`),
+    patch(FileRecordSchema, `/files/${id}`, { folderId }),
+  trash: (id: string) => del(FileRecordSchema, `/files/${id}`),
 };
 
 // ── Shared Links ──────────────────────────────────────────────────────────────
@@ -176,16 +208,12 @@ export interface CreateSharedLinkInput {
   maxDownloads?: number;
 }
 
-export interface ResolvedSharedLink {
-  link: SharedLink;
-  file: FileRecord;
-}
-
 export const sharedLinksApi = {
   create: (body: CreateSharedLinkInput) =>
-    post<SharedLink>('/shared-links', body),
-  resolve: (token: string) => get<ResolvedSharedLink>(`/shared-links/${token}`),
-  revoke: (id: string) => del<SharedLink>(`/shared-links/${id}`),
+    post(SharedLinkSchema, '/shared-links', body),
+  resolve: (token: string) =>
+    get(ResolvedSharedLinkSchema, `/shared-links/${token}`),
+  revoke: (id: string) => del(SharedLinkSchema, `/shared-links/${id}`),
 };
 
 // ── Audit Events ──────────────────────────────────────────────────────────────
@@ -201,7 +229,8 @@ export interface AuditEventParams {
 
 export const auditApi = {
   list: (params?: AuditEventParams) =>
-    get<AuditEvent[]>(
+    get(
+      z.array(AuditEventSchema),
       '/audit-events',
       params as Record<string, string | undefined>,
     ),
@@ -210,9 +239,9 @@ export const auditApi = {
 // ── Users ─────────────────────────────────────────────────────────────────────
 
 export const usersApi = {
-  getProfile: () => get<UserProfile>('/users/me'),
+  getProfile: () => get(UserProfileSchema, '/users/me'),
   updateProfile: (body: { name?: string; image?: string }) =>
-    patch<UserProfile>('/users/me', body),
+    patch(UserProfileSchema, '/users/me', body),
 };
 
 export { ApiError };

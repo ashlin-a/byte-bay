@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
+import axios from 'axios';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { foldersApi, filesApi, type Folder, type FileRecord } from '../lib/api';
@@ -165,14 +166,16 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             folderId,
           });
 
-          setUploads((prev) =>
-            prev.map((u) => (u.id === item.id ? { ...u, progress: 30 } : u)),
-          );
-
-          await fetch(uploadUrl, {
-            method: 'PUT',
-            body: file,
+          await axios.put(uploadUrl, file, {
             headers: file.type ? { 'Content-Type': file.type } : undefined,
+            onUploadProgress: (e) => {
+              const pct = e.total ? Math.round((e.loaded / e.total) * 100) : 0;
+              setUploads((prev) =>
+                prev.map((u) =>
+                  u.id === item.id ? { ...u, progress: pct } : u,
+                ),
+              );
+            },
           });
 
           setUploads((prev) =>
