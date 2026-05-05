@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { InitiateUploadInput } from './files.interfaces.js';
+import { InitiateUploadInput, MoveFileInput } from './files.interfaces.js';
 import * as filesService from './files.service.js';
 
 export const initiateUpload = async (
@@ -61,6 +61,28 @@ export const getDownloadUrl = async (
       return;
     }
     res.status(200).json({ success: true, data: { url } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const moveFile = async (
+  req: Request<{ id: string }, object, MoveFileInput>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = res.locals['session'].user.id as string;
+    const file = await filesService.moveFile(
+      req.params.id,
+      userId,
+      req.body.folderId,
+    );
+    if (!file) {
+      res.status(404).json({ success: false, message: 'File not found' });
+      return;
+    }
+    res.status(200).json({ success: true, data: file });
   } catch (error) {
     next(error);
   }

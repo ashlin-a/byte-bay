@@ -59,6 +59,11 @@ export const initiateUploadSchema = z.object({
 });
 
 export type InitiateUploadInput = z.infer<typeof initiateUploadSchema>;
+
+export const moveFileSchema = z.object({
+  folderId: z.uuid().nullable(),
+});
+export type MoveFileInput = z.infer<typeof moveFileSchema>;
 export type File = typeof filesTable.$inferSelect;
 export type InsertFileDTO = typeof filesTable.$inferInsert;
 export type FileVersion = typeof fileVersionsTable.$inferSelect;

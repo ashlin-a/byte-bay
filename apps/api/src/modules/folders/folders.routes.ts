@@ -3,7 +3,7 @@ import { requireAuth } from '../../middlewares/require-auth.js';
 import { validate } from '../../middlewares/validate.js';
 import {
   createFolderSchema,
-  renameFolderSchema,
+  updateFolderSchema,
 } from './folders.interfaces.js';
 import * as foldersController from './folders.controller.js';
 
@@ -22,8 +22,8 @@ router.get('/:id', foldersController.getFolder);
 router.patch(
   '/:id',
   express.json(),
-  validate(renameFolderSchema),
-  foldersController.renameFolder,
+  validate(updateFolderSchema),
+  foldersController.updateFolder,
 );
 router.delete('/:id', foldersController.trashFolder);
 

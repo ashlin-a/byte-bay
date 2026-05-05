@@ -36,8 +36,14 @@ mock.module('../audit-events/audit-events.service.js', () => ({
   createEvent: mock(async () => undefined),
 }));
 
-const { listFolders, createFolder, getFolder, renameFolder, trashFolder } =
-  await import('./folders.service.js');
+const {
+  listFolders,
+  createFolder,
+  getFolder,
+  renameFolder,
+  moveFolder,
+  trashFolder,
+} = await import('./folders.service.js');
 
 // --- Fixtures ----------------------------------------------------------------
 
@@ -131,6 +137,70 @@ describe('renameFolder', () => {
     mockUpdateReturning.mockResolvedValueOnce([renamed]);
     const result = await renameFolder('folder-1', 'user-1', 'New Name');
     expect(result?.name).toBe('New Name');
+  });
+});
+
+describe('moveFolder', () => {
+  beforeEach(() => {
+    clearSelectMocks();
+    clearUpdateMocks();
+    clearExecuteMocks();
+  });
+
+  it('returns null when source folder not found', async () => {
+    // default mockWhere returns [] — ownership check fails
+    const result = await moveFolder('folder-1', 'user-1', null);
+    expect(result).toBeNull();
+  });
+
+  it('moves to root (parentFolderId null) without CTE check', async () => {
+    mockWhere.mockResolvedValueOnce([mockFolder]); // source found
+    const moved = { ...mockFolder, parentFolderId: null };
+    mockUpdateReturning.mockResolvedValueOnce([moved]);
+    const result = await moveFolder('folder-1', 'user-1', null);
+    expect(result?.parentFolderId).toBeNull();
+    expect(mockDbExecute).not.toHaveBeenCalled();
+  });
+
+  it('moves to a valid parent folder', async () => {
+    const targetFolder = { ...mockFolder, id: 'folder-2' };
+    mockWhere.mockResolvedValueOnce([mockFolder]); // source found
+    mockWhere.mockResolvedValueOnce([targetFolder]); // target found
+    mockDbExecute.mockResolvedValueOnce([{ id: 'folder-1' }]); // subtree (no overlap)
+    const moved = { ...mockFolder, parentFolderId: 'folder-2' };
+    mockUpdateReturning.mockResolvedValueOnce([moved]);
+    const result = await moveFolder('folder-1', 'user-1', 'folder-2');
+    expect(result?.parentFolderId).toBe('folder-2');
+  });
+
+  it('throws 404 when target folder not found', async () => {
+    mockWhere.mockResolvedValueOnce([mockFolder]); // source found
+    // target check returns [] → not found
+    let err: unknown;
+    try {
+      await moveFolder('folder-1', 'user-1', 'missing');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as { status?: number }).status).toBe(404);
+  });
+
+  it('throws CircularMoveError when target is in subtree', async () => {
+    mockWhere.mockResolvedValueOnce([mockFolder]); // source found
+    mockWhere.mockResolvedValueOnce([{ ...mockFolder, id: 'child-1' }]); // target found
+    // subtree includes child-1 (= target)
+    mockDbExecute.mockResolvedValueOnce([
+      { id: 'folder-1' },
+      { id: 'child-1' },
+    ]);
+    let err: unknown;
+    try {
+      await moveFolder('folder-1', 'user-1', 'child-1');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as Error).message).toMatch(/subtree/i);
+    expect((err as { status?: number }).status).toBe(400);
   });
 });
 

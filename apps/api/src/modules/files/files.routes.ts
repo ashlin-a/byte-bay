@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import { requireAuth } from '../../middlewares/require-auth.js';
 import { validate } from '../../middlewares/validate.js';
-import { initiateUploadSchema } from './files.interfaces.js';
+import { initiateUploadSchema, moveFileSchema } from './files.interfaces.js';
 import * as filesController from './files.controller.js';
 
 const router: Router = Router();
@@ -17,6 +17,12 @@ router.post(
 );
 router.get('/:id', filesController.getFile);
 router.get('/:id/download-url', filesController.getDownloadUrl);
+router.patch(
+  '/:id',
+  express.json(),
+  validate(moveFileSchema),
+  filesController.moveFile,
+);
 router.delete('/:id', filesController.trashFile);
 
 export default router;

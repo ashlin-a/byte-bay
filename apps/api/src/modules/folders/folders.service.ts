@@ -3,7 +3,10 @@ import { db } from '../../config/database.js';
 import { createEvent } from '../audit-events/audit-events.service.js';
 import { filesTable } from '../files/files.schema.js';
 import { foldersTable } from './folders.schema.js';
-import type { CreateFolderInput } from './folders.interfaces.js';
+import {
+  CircularMoveError,
+  type CreateFolderInput,
+} from './folders.interfaces.js';
 
 export const listFolders = async (ownerId: string, parentFolderId?: string) => {
   const conditions = [
@@ -64,6 +67,66 @@ export const renameFolder = async (
       metadata: { folderId: id, name },
     });
   return folder ?? null;
+};
+
+export const moveFolder = async (
+  id: string,
+  ownerId: string,
+  parentFolderId: string | null,
+) => {
+  const [folder] = await db
+    .select()
+    .from(foldersTable)
+    .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)));
+
+  if (!folder) return null;
+
+  if (parentFolderId !== null) {
+    const [target] = await db
+      .select()
+      .from(foldersTable)
+      .where(
+        and(
+          eq(foldersTable.id, parentFolderId),
+          eq(foldersTable.ownerId, ownerId),
+          eq(foldersTable.isTrashed, false),
+        ),
+      );
+    if (!target) {
+      const err = Object.assign(new Error('Target folder not found'), {
+        status: 404,
+      });
+      throw err;
+    }
+
+    const rows = await db.execute<{ id: string }>(sql`
+      WITH RECURSIVE subtree AS (
+        SELECT id FROM folders WHERE id = ${id} AND owner_id = ${ownerId}
+        UNION ALL
+        SELECT f.id FROM folders f
+        INNER JOIN subtree s ON f.parent_folder_id = s.id
+        WHERE f.owner_id = ${ownerId}
+      )
+      SELECT id FROM subtree
+    `);
+    const subtreeIds = new Set(rows.map((r: { id: string }) => r.id));
+    if (subtreeIds.has(parentFolderId)) throw new CircularMoveError();
+  }
+
+  const [updated] = await db
+    .update(foldersTable)
+    .set({ parentFolderId })
+    .where(and(eq(foldersTable.id, id), eq(foldersTable.ownerId, ownerId)))
+    .returning();
+
+  if (updated)
+    await createEvent({
+      userId: ownerId,
+      action: 'folder.move',
+      metadata: { folderId: id, parentFolderId },
+    });
+
+  return updated ?? null;
 };
 
 export const trashFolder = async (id: string, ownerId: string) => {

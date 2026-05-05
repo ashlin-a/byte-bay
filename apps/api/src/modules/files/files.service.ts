@@ -7,7 +7,7 @@ import { createEvent } from '../audit-events/audit-events.service.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { foldersTable } from '../folders/folders.schema.js';
 import { filesTable } from './files.schema.js';
-import { InitiateUploadInput } from './files.interfaces.js';
+import { InitiateUploadInput, MoveFileInput } from './files.interfaces.js';
 
 const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
 
@@ -126,6 +126,54 @@ export const getFile = async (fileId: string, userId: string) => {
     .from(filesTable)
     .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)));
   return file ?? null;
+};
+
+export const moveFile = async (
+  fileId: string,
+  userId: string,
+  folderId: MoveFileInput['folderId'],
+) => {
+  const [file] = await db
+    .select()
+    .from(filesTable)
+    .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)));
+
+  if (!file) return null;
+
+  if (folderId !== null) {
+    const [folder] = await db
+      .select()
+      .from(foldersTable)
+      .where(
+        and(
+          eq(foldersTable.id, folderId),
+          eq(foldersTable.ownerId, userId),
+          eq(foldersTable.isTrashed, false),
+        ),
+      );
+    if (!folder) {
+      const err = Object.assign(new Error('Target folder not found'), {
+        status: 404,
+      });
+      throw err;
+    }
+  }
+
+  const [updated] = await db
+    .update(filesTable)
+    .set({ folderId })
+    .where(and(eq(filesTable.id, fileId), eq(filesTable.ownerId, userId)))
+    .returning();
+
+  if (updated)
+    await createEvent({
+      userId,
+      action: 'file.move',
+      fileId,
+      metadata: { folderId },
+    });
+
+  return updated ?? null;
 };
 
 export const trashFile = async (fileId: string, userId: string) => {

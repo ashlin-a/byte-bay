@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import type {
   CreateFolderInput,
-  RenameFolderInput,
+  UpdateFolderInput,
 } from './folders.interfaces.js';
 import * as foldersService from './folders.service.js';
 
@@ -54,18 +54,24 @@ export const getFolder = async (
   }
 };
 
-export const renameFolder = async (
-  req: Request<{ id: string }, object, RenameFolderInput>,
+export const updateFolder = async (
+  req: Request<{ id: string }, object, UpdateFolderInput>,
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
   try {
     const userId = res.locals['session'].user.id as string;
-    const folder = await foldersService.renameFolder(
-      req.params.id,
-      userId,
-      req.body.name,
-    );
+    const { name, parentFolderId } = req.body;
+    let folder: Awaited<ReturnType<typeof foldersService.getFolder>>;
+    if (name !== undefined) {
+      folder = await foldersService.renameFolder(req.params.id, userId, name);
+    } else {
+      folder = await foldersService.moveFolder(
+        req.params.id,
+        userId,
+        parentFolderId ?? null,
+      );
+    }
     if (!folder) {
       res.status(404).json({ success: false, message: 'Folder not found' });
       return;

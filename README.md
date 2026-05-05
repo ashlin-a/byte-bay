@@ -187,13 +187,13 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 
 ## Folders Endpoints
 
-| Method | Path               | Auth     | Description                                                     |
-| ------ | ------------------ | -------- | --------------------------------------------------------------- |
-| GET    | `/api/folders`     | Required | List folders; optional `?parentFolderId=` filter                |
-| POST   | `/api/folders`     | Required | Create folder                                                   |
-| GET    | `/api/folders/:id` | Required | Get single folder                                               |
-| PATCH  | `/api/folders/:id` | Required | Rename folder                                                   |
-| DELETE | `/api/folders/:id` | Required | Soft delete (trash) — cascades to child folders and their files |
+| Method | Path               | Auth     | Description                                                                                             |
+| ------ | ------------------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/folders`     | Required | List folders; optional `?parentFolderId=` filter                                                        |
+| POST   | `/api/folders`     | Required | Create folder                                                                                           |
+| GET    | `/api/folders/:id` | Required | Get single folder                                                                                       |
+| PATCH  | `/api/folders/:id` | Required | Rename or move folder; body: `{ name? }` or `{ parentFolderId? }` (null = root); rejects circular moves |
+| DELETE | `/api/folders/:id` | Required | Soft delete (trash) — cascades to child folders and their files                                         |
 
 ## Files Endpoints
 
@@ -203,6 +203,7 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 | GET    | `/api/files`                  | Required | List files (excludes trashed)                                                       |
 | GET    | `/api/files/:id`              | Required | Get single file                                                                     |
 | GET    | `/api/files/:id/download-url` | Required | Presigned download URL                                                              |
+| PATCH  | `/api/files/:id`              | Required | Move file; body: `{ folderId: string \| null }` (null = root)                       |
 | DELETE | `/api/files/:id`              | Required | Soft delete (trash)                                                                 |
 
 ## Shared Links Endpoints

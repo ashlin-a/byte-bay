@@ -223,6 +223,15 @@ describe('PATCH /api/folders/:id', () => {
     expect(res.status).toBe(400);
   });
 
+  it('400 when neither name nor parentFolderId provided', async () => {
+    const folder = await createFolder('Old');
+    const res = await request(app)
+      .patch(`/api/folders/${folder.id}`)
+      .set('Cookie', sessionCookie)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
   it('200 renames folder and verifies in DB', async () => {
     const folder = await createFolder('Old Name');
 
@@ -236,6 +245,59 @@ describe('PATCH /api/folders/:id', () => {
 
     const rows = await sql`SELECT name FROM folders WHERE id = ${folder.id}`;
     expect(rows[0]!.name).toBe('New Name');
+  });
+
+  it('200 moves folder into a parent', async () => {
+    const parent = await createFolder('Parent');
+    const child = await createFolder('Child');
+
+    const res = await request(app)
+      .patch(`/api/folders/${child.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ parentFolderId: parent.id });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.parentFolderId).toBe(parent.id);
+
+    const rows =
+      await sql`SELECT parent_folder_id FROM folders WHERE id = ${child.id}`;
+    expect(rows[0]!.parent_folder_id).toBe(parent.id);
+  });
+
+  it('200 moves folder to root (parentFolderId null)', async () => {
+    const parent = await createFolder('Parent');
+    const child = await createFolder('Child', parent.id);
+
+    const res = await request(app)
+      .patch(`/api/folders/${child.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ parentFolderId: null });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.parentFolderId).toBeNull();
+  });
+
+  it('400 when moving folder into its own subtree (circular)', async () => {
+    const parent = await createFolder('Parent');
+    const child = await createFolder('Child', parent.id);
+
+    const res = await request(app)
+      .patch(`/api/folders/${parent.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ parentFolderId: child.id });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('404 when target parent folder not found', async () => {
+    const folder = await createFolder('Folder');
+
+    const res = await request(app)
+      .patch(`/api/folders/${folder.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ parentFolderId: UNKNOWN_UUID });
+
+    expect(res.status).toBe(404);
   });
 });
 

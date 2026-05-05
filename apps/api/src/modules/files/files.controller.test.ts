@@ -8,6 +8,7 @@ const mockInitiateUpload = mock(async () => ({
 const mockListFiles = mock<() => Promise<unknown[]>>(async () => []);
 const mockGetFile = mock<() => Promise<unknown>>(async () => null);
 const mockGetDownloadUrl = mock<() => Promise<unknown>>(async () => null);
+const mockMoveFile = mock<() => Promise<unknown>>(async () => null);
 const mockTrashFile = mock<() => Promise<unknown>>(async () => null);
 
 mock.module('./files.service.js', () => ({
@@ -15,11 +16,18 @@ mock.module('./files.service.js', () => ({
   listFiles: mockListFiles,
   getFile: mockGetFile,
   getDownloadUrl: mockGetDownloadUrl,
+  moveFile: mockMoveFile,
   trashFile: mockTrashFile,
 }));
 
-const { getDownloadUrl, getFile, initiateUpload, listFiles, trashFile } =
-  await import('./files.controller.js');
+const {
+  getDownloadUrl,
+  getFile,
+  initiateUpload,
+  listFiles,
+  moveFile,
+  trashFile,
+} = await import('./files.controller.js');
 
 // --- Helpers -----------------------------------------------------------------
 
@@ -39,6 +47,7 @@ beforeEach(() => {
   mockListFiles.mockClear();
   mockGetFile.mockClear();
   mockGetDownloadUrl.mockClear();
+  mockMoveFile.mockClear();
   mockTrashFile.mockClear();
 });
 
@@ -173,6 +182,84 @@ describe('getDownloadUrl', () => {
     );
 
     expect(status).toHaveBeenCalledWith(404);
+  });
+});
+
+// --- moveFile ----------------------------------------------------------------
+
+describe('moveFile', () => {
+  it('responds 200 with moved file', async () => {
+    const file = { id: 'file-1', folderId: 'folder-1' };
+    mockMoveFile.mockResolvedValueOnce(file);
+
+    const { res, status, json } = makeRes();
+    await moveFile(
+      { params: { id: 'file-1' }, body: { folderId: 'folder-1' } } as Request<
+        { id: string },
+        object,
+        { folderId: string | null }
+      >,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: file });
+  });
+
+  it('responds 200 when moving to root (folderId null)', async () => {
+    const file = { id: 'file-1', folderId: null };
+    mockMoveFile.mockResolvedValueOnce(file);
+
+    const { res, status, json } = makeRes();
+    await moveFile(
+      { params: { id: 'file-1' }, body: { folderId: null } } as Request<
+        { id: string },
+        object,
+        { folderId: string | null }
+      >,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: file });
+  });
+
+  it('responds 404 when file not found', async () => {
+    mockMoveFile.mockResolvedValueOnce(null);
+
+    const { res, status, json } = makeRes();
+    await moveFile(
+      { params: { id: 'missing' }, body: { folderId: null } } as Request<
+        { id: string },
+        object,
+        { folderId: string | null }
+      >,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(404);
+    expect(json).toHaveBeenCalledWith({
+      success: false,
+      message: 'File not found',
+    });
+  });
+
+  it('delegates error to next', async () => {
+    mockMoveFile.mockRejectedValueOnce(new Error('target not found'));
+    const { res } = makeRes();
+    await moveFile(
+      { params: { id: 'x' }, body: { folderId: 'folder-1' } } as Request<
+        { id: string },
+        object,
+        { folderId: string | null }
+      >,
+      res,
+      next,
+    );
+    expect(next).toHaveBeenCalled();
   });
 });
 

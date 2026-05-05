@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NextFunction, Request, Response } from 'express';
 import type {
   CreateFolderInput,
-  RenameFolderInput,
+  UpdateFolderInput,
 } from './folders.interfaces.js';
 
 const mockListFolders = mock<() => Promise<unknown[]>>(async () => []);
 const mockCreateFolder = mock<() => Promise<unknown>>(async () => null);
 const mockGetFolder = mock<() => Promise<unknown>>(async () => null);
 const mockRenameFolder = mock<() => Promise<unknown>>(async () => null);
+const mockMoveFolder = mock<() => Promise<unknown>>(async () => null);
 const mockTrashFolder = mock<() => Promise<unknown>>(async () => null);
 
 mock.module('./folders.service.js', () => ({
@@ -16,10 +17,11 @@ mock.module('./folders.service.js', () => ({
   createFolder: mockCreateFolder,
   getFolder: mockGetFolder,
   renameFolder: mockRenameFolder,
+  moveFolder: mockMoveFolder,
   trashFolder: mockTrashFolder,
 }));
 
-const { listFolders, createFolder, getFolder, renameFolder, trashFolder } =
+const { listFolders, createFolder, getFolder, updateFolder, trashFolder } =
   await import('./folders.controller.js');
 
 // --- Helpers -----------------------------------------------------------------
@@ -48,6 +50,7 @@ beforeEach(() => {
   mockCreateFolder.mockClear();
   mockGetFolder.mockClear();
   mockRenameFolder.mockClear();
+  mockMoveFolder.mockClear();
   mockTrashFolder.mockClear();
 });
 
@@ -143,34 +146,40 @@ describe('getFolder', () => {
   });
 });
 
-// --- renameFolder ------------------------------------------------------------
+// --- updateFolder (rename + move) -------------------------------------------
 
-describe('renameFolder', () => {
+describe('updateFolder — rename (name provided)', () => {
   it('responds 200 with renamed folder', async () => {
     const renamed = { ...mockFolder, name: 'New Name' };
     mockRenameFolder.mockResolvedValueOnce(renamed);
     const { res, status, json } = makeRes();
-    await renameFolder(
+    await updateFolder(
       {
         params: { id: 'folder-1' },
         body: { name: 'New Name' },
-      } as Request<{ id: string }, object, RenameFolderInput>,
+      } as Request<{ id: string }, object, UpdateFolderInput>,
       res,
       next,
     );
 
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({ success: true, data: renamed });
+    expect(mockRenameFolder).toHaveBeenCalledWith(
+      'folder-1',
+      'user-1',
+      'New Name',
+    );
+    expect(mockMoveFolder).not.toHaveBeenCalled();
   });
 
   it('responds 404 when not found', async () => {
     mockRenameFolder.mockResolvedValueOnce(null);
     const { res, status, json } = makeRes();
-    await renameFolder(
+    await updateFolder(
       {
         params: { id: 'missing' },
         body: { name: 'X' },
-      } as Request<{ id: string }, object, RenameFolderInput>,
+      } as Request<{ id: string }, object, UpdateFolderInput>,
       res,
       next,
     );
@@ -181,11 +190,82 @@ describe('renameFolder', () => {
   it('delegates error to next', async () => {
     mockRenameFolder.mockRejectedValueOnce(new Error('db'));
     const { res } = makeRes();
-    await renameFolder(
+    await updateFolder(
       {
         params: { id: 'x' },
         body: { name: 'X' },
-      } as Request<{ id: string }, object, RenameFolderInput>,
+      } as Request<{ id: string }, object, UpdateFolderInput>,
+      res,
+      next,
+    );
+    expect(next).toHaveBeenCalled();
+  });
+});
+
+describe('updateFolder — move (parentFolderId provided)', () => {
+  it('responds 200 with moved folder', async () => {
+    const moved = { ...mockFolder, parentFolderId: 'folder-2' };
+    mockMoveFolder.mockResolvedValueOnce(moved);
+    const { res, status, json } = makeRes();
+    await updateFolder(
+      {
+        params: { id: 'folder-1' },
+        body: { parentFolderId: 'folder-2' },
+      } as Request<{ id: string }, object, UpdateFolderInput>,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: moved });
+    expect(mockMoveFolder).toHaveBeenCalledWith(
+      'folder-1',
+      'user-1',
+      'folder-2',
+    );
+    expect(mockRenameFolder).not.toHaveBeenCalled();
+  });
+
+  it('responds 200 when moving to root (parentFolderId null)', async () => {
+    const moved = { ...mockFolder, parentFolderId: null };
+    mockMoveFolder.mockResolvedValueOnce(moved);
+    const { res, status, json } = makeRes();
+    await updateFolder(
+      {
+        params: { id: 'folder-1' },
+        body: { parentFolderId: null },
+      } as Request<{ id: string }, object, UpdateFolderInput>,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(mockMoveFolder).toHaveBeenCalledWith('folder-1', 'user-1', null);
+  });
+
+  it('responds 404 when source not found', async () => {
+    mockMoveFolder.mockResolvedValueOnce(null);
+    const { res, status, json } = makeRes();
+    await updateFolder(
+      {
+        params: { id: 'missing' },
+        body: { parentFolderId: 'folder-2' },
+      } as Request<{ id: string }, object, UpdateFolderInput>,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(404);
+  });
+
+  it('delegates error to next (e.g. CircularMoveError)', async () => {
+    mockMoveFolder.mockRejectedValueOnce(new Error('circular'));
+    const { res } = makeRes();
+    await updateFolder(
+      {
+        params: { id: 'folder-1' },
+        body: { parentFolderId: 'folder-1' },
+      } as Request<{ id: string }, object, UpdateFolderInput>,
       res,
       next,
     );

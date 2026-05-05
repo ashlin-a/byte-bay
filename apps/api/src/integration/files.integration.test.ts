@@ -241,6 +241,82 @@ describe('GET /api/files/:id/download-url', () => {
   });
 });
 
+// --- PATCH /api/files/:id ----------------------------------------------------
+
+describe('PATCH /api/files/:id', () => {
+  it('401 when unauthenticated', async () => {
+    const res = await request(app)
+      .patch(`/api/files/${UNKNOWN_UUID}`)
+      .send({ folderId: null });
+    expect(res.status).toBe(401);
+  });
+
+  it('400 when folderId is not a valid UUID or null', async () => {
+    const { file } = await createFile();
+    const res = await request(app)
+      .patch(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ folderId: 'not-a-uuid' });
+    expect(res.status).toBe(400);
+  });
+
+  it('404 when file not found', async () => {
+    const res = await request(app)
+      .patch(`/api/files/${UNKNOWN_UUID}`)
+      .set('Cookie', sessionCookie)
+      .send({ folderId: null });
+    expect(res.status).toBe(404);
+  });
+
+  it('404 when target folder not found', async () => {
+    const { file } = await createFile();
+    const res = await request(app)
+      .patch(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ folderId: UNKNOWN_UUID });
+    expect(res.status).toBe(404);
+  });
+
+  it('200 moves file into a folder', async () => {
+    const folderRes = await request(app)
+      .post('/api/folders')
+      .set('Cookie', sessionCookie)
+      .send({ name: 'Target' });
+    const folderId = folderRes.body.data.id as string;
+
+    const { file } = await createFile();
+
+    const res = await request(app)
+      .patch(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ folderId });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.folderId).toBe(folderId);
+
+    const rows = await sql`SELECT folder_id FROM files WHERE id = ${file.id}`;
+    expect(rows[0]!.folder_id).toBe(folderId);
+  });
+
+  it('200 moves file to root (folderId null)', async () => {
+    const folderRes = await request(app)
+      .post('/api/folders')
+      .set('Cookie', sessionCookie)
+      .send({ name: 'SomeFolder' });
+    const folderId = folderRes.body.data.id as string;
+
+    const { file } = await createFile({ folderId });
+
+    const res = await request(app)
+      .patch(`/api/files/${file.id}`)
+      .set('Cookie', sessionCookie)
+      .send({ folderId: null });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.folderId).toBeNull();
+  });
+});
+
 // --- DELETE /api/files/:id ---------------------------------------------------
 
 describe('DELETE /api/files/:id', () => {

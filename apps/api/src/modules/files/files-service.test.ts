@@ -72,8 +72,14 @@ mock.module('../audit-events/audit-events.service.js', () => ({
   createEvent: mock(async () => undefined),
 }));
 
-const { getDownloadUrl, getFile, initiateUpload, listFiles, trashFile } =
-  await import('./files.service.js');
+const {
+  getDownloadUrl,
+  getFile,
+  initiateUpload,
+  listFiles,
+  moveFile,
+  trashFile,
+} = await import('./files.service.js');
 
 // --- Fixtures ----------------------------------------------------------------
 
@@ -155,6 +161,45 @@ describe('listFiles', () => {
     mockWhere.mockResolvedValueOnce([mockFile]);
     const result = await listFiles('user-1');
     expect(result).toEqual([mockFile]);
+  });
+});
+
+describe('moveFile', () => {
+  beforeEach(clearDbMocks);
+
+  it('returns null when file not found', async () => {
+    const result = await moveFile('file-1', 'user-1', null);
+    expect(result).toBeNull();
+  });
+
+  it('returns updated file when moving to root (folderId null)', async () => {
+    const moved = { ...mockFile, folderId: null };
+    mockWhere.mockResolvedValueOnce([mockFile]); // file ownership check
+    mockDbUpdateReturning.mockResolvedValueOnce([moved]);
+    const result = await moveFile('file-1', 'user-1', null);
+    expect(result).toEqual(moved);
+    expect(result?.folderId).toBeNull();
+  });
+
+  it('returns updated file when moving to a folder', async () => {
+    const moved = { ...mockFile, folderId: 'folder-1' };
+    mockWhere.mockResolvedValueOnce([mockFile]); // file ownership check
+    mockWhere.mockResolvedValueOnce([{ id: 'folder-1' }]); // folder existence check
+    mockDbUpdateReturning.mockResolvedValueOnce([moved]);
+    const result = await moveFile('file-1', 'user-1', 'folder-1');
+    expect(result?.folderId).toBe('folder-1');
+  });
+
+  it('throws 404 error when target folder not found', async () => {
+    mockWhere.mockResolvedValueOnce([mockFile]); // file found
+    // folder check returns [] → not found
+    let err: unknown;
+    try {
+      await moveFile('file-1', 'user-1', 'missing-folder');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as { status?: number }).status).toBe(404);
   });
 });
 
