@@ -2,3 +2,5 @@ node_modules
 dist
 .turbo
 coverage
+# auto-generated
+apps/client/src/routeTree.gen.ts
