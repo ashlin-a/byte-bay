@@ -67,10 +67,28 @@ export function MoveModal({
     onClose();
   };
 
+  const movedFolderIds = new Set(
+    items.filter((i) => i.kind === 'folder').map((i) => i.id),
+  );
+  const descendantIds = new Set<string>();
+  const queue = [...movedFolderIds];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const f of folders) {
+      if (f.parentFolderId === current && !descendantIds.has(f.id)) {
+        descendantIds.add(f.id);
+        queue.push(f.id);
+      }
+    }
+  }
+
   const destinations = [
     { id: null, name: 'Home (root)' },
     ...folders.filter(
-      (f) => f.id !== currentFolderId && !items.some((i) => i.id === f.id),
+      (f) =>
+        f.id !== currentFolderId &&
+        !items.some((i) => i.id === f.id) &&
+        !descendantIds.has(f.id),
     ),
   ];
 

@@ -74,6 +74,7 @@ PORT=3000
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay
 BETTER_AUTH_SECRET=   # generate: openssl rand -base64 32
 BETTER_AUTH_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:5173
 
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
@@ -82,6 +83,13 @@ S3_BUCKET=
 # For local dev with RustFS:
 AWS_ENDPOINT_URL=http://localhost:9000
 AWS_PRESIGN_ENDPOINT_URL=http://localhost:9000
+PRESIGNED_URL_TTL=3600
+```
+
+Fill in `apps/client/.env`:
+
+```env
+VITE_API_URL=http://localhost:3000
 ```
 
 ## Running the Project
@@ -173,7 +181,7 @@ Scaffolded modules: `auth`, `users`, `folders`, `files`, `file-versions`, `share
 
 ### Validation
 
-Request bodies are validated with **Zod v4** via a shared `validate` middleware:
+Request bodies validated with **Zod v4** via shared `validate` middleware. Responses validated client-side via Zod schemas in `src/lib/api.ts` (axios + Zod).
 
 ```typescript
 router.post('/sign-up', validate(signUpSchema), authController.signUp);
@@ -230,10 +238,24 @@ Each module's `[feature].interfaces.ts` owns its Zod schemas and inferred input 
 The collection lives in `bruno/`. Run with Bruno CLI:
 
 ```bash
-cd bruno && bunx bru run --env local
+cd bruno && bunx bru run --env local            # full collection
+cd bruno && bunx bru run 02-folders --env local # single folder
 ```
 
-Folder order: `01-auth` → `02-files` → `03-teardown` (sign-out last so session stays alive during file tests).
+**Folder order matters** — Bruno executes folders alphabetically:
+
+| Folder             | Contents                                             | Vars produced                     |
+| ------------------ | ---------------------------------------------------- | --------------------------------- |
+| `01-auth/`         | sign-up, sign-in, me                                 | `sessionCookie`, `testEmail`      |
+| `02-folders/`      | create, list, get, rename, create-child, move, trash | `folderId`, `childFolderId`       |
+| `03-files/`        | initiate-upload, list, get, download-url, move       | `fileId`, `uploadUrl`             |
+| `04-shared-links/` | create, resolve (public — no auth), revoke           | `sharedLinkToken`, `sharedLinkId` |
+| `05-audit-events/` | list                                                 | —                                 |
+| `06-teardown/`     | trash-file, sign-out                                 | —                                 |
+
+Trash deferred to `06-teardown/` so `04-shared-links/` can resolve a live file. Sign-out last — doesn't invalidate session mid-run.
+
+**Secrets:** `bruno/.env` (gitignored) holds `TEST_PASSWORD`. Copy from `bruno/.env.example`.
 
 ## Testing
 

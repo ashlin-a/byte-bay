@@ -17,7 +17,6 @@ export function ShareModal({
   onClose,
   onSuccess,
 }: ShareModalProps) {
-  const [accessLevel] = useState<'view'>('view');
   const [expiresAt, setExpiresAt] = useState('');
   const [maxDownloads, setMaxDownloads] = useState('');
   const [newLink, setNewLink] = useState<SharedLink | null>(null);
@@ -28,8 +27,10 @@ export function ShareModal({
     mutationFn: () =>
       sharedLinksApi.create({
         fileId,
-        accessLevel,
-        expiresAt: expiresAt || undefined,
+        accessLevel: 'view',
+        expiresAt: expiresAt
+          ? new Date(expiresAt + 'T23:59:59').toISOString()
+          : undefined,
         maxDownloads: maxDownloads ? parseInt(maxDownloads) : undefined,
       }),
     onSuccess: (link) => {
@@ -125,13 +126,9 @@ export function ShareModal({
         </label>
 
         <div className="flex gap-2 mb-4">
-          <select
-            className="flex-1 px-3 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-text outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent"
-            value={accessLevel}
-            onChange={() => {}}
-          >
-            <option value="view">View only</option>
-          </select>
+          <div className="flex-1 px-3 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-muted flex items-center">
+            View only
+          </div>
           <input
             type="date"
             value={expiresAt}

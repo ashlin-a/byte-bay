@@ -21,7 +21,7 @@ function SignInPage() {
     try {
       const result = await signIn.email({ email, password });
       if (result.error) {
-        setError(result.error.message ?? 'Sign in failed');
+        setError('Invalid email or password');
       } else {
         await navigate({ to: '/files' });
       }

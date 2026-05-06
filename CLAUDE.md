@@ -341,13 +341,14 @@ beforeLoad: async ({ location }) => {
 
 ### API Layer
 
-`src/lib/api.ts` exports typed namespaces: `foldersApi`, `filesApi`, `sharedLinksApi`, `auditApi`, `usersApi`, `authApi`. All use `fetch('/api/...')` — Vite proxy handles routing to `:3000`. Errors throw `ApiError(status, message, errors)`.
+`src/lib/api.ts` exports typed namespaces: `foldersApi`, `filesApi`, `sharedLinksApi`, `auditApi`, `usersApi`, `authApi`. All use **axios** (not fetch) via a shared `request()` wrapper that validates responses with Zod schemas. Axios client configured with `withCredentials: true` and `timeout: 30_000`. Vite proxy routes `/api/*` to `:3000`. Errors throw `ApiError(status, message, errors)`.
 
 ### Upload Flow
 
-1. `filesApi.initiateUpload({ name, mimeType, sizeBytes, folderId })` → `{ uploadUrl, file }`
-2. `fetch(uploadUrl, { method: 'PUT', body: fileBlob })` — direct to S3, never through API
-3. Invalidate `['files', folderId]` query on completion
+1. Client validates file size (max 5 GB) and MIME type against `ALLOWED_MIME_TYPES` constant in `FileBrowser.tsx` — must stay in sync with `apps/api/src/modules/files/files.interfaces.ts:ALLOWED_MIME_TYPES`
+2. `filesApi.initiateUpload({ name, mimeType, sizeBytes, folderId })` → `{ uploadUrl, file }`
+3. `axios.put(uploadUrl, fileBlob, { headers, onUploadProgress })` — direct to S3, never through API
+4. Invalidate `['files', folderId]` query on completion
 
 ### Tailwind v4 Notes
 

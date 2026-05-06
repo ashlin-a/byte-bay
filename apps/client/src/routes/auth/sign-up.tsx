@@ -66,7 +66,7 @@ function SignUpPage() {
         }}
       />
 
-      <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-11 py-12 w-[380px] shadow-[0_4px_32px_rgba(42,37,32,0.08)]">
+      <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-11 py-12 w-95 shadow-[0_4px_32px_rgba(42,37,32,0.08)]">
         <h1 className="font-serif text-3xl text-wabi-text tracking-tight mb-1.5 font-semibold">
           ByteBay
         </h1>

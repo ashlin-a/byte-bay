@@ -7,13 +7,13 @@ interface BreadcrumbNavProps {
 }
 
 function useBreadcrumbs(folderId?: string) {
-  const { data: folder } = useQuery<Folder>({
+  const { data: folder, isLoading: folderLoading } = useQuery<Folder>({
     queryKey: ['folder', folderId],
     queryFn: () => foldersApi.get(folderId!),
     enabled: !!folderId,
   });
 
-  const { data: parentFolder } = useQuery<Folder>({
+  const { data: parentFolder, isLoading: parentLoading } = useQuery<Folder>({
     queryKey: ['folder', folder?.parentFolderId],
     queryFn: () => foldersApi.get(folder!.parentFolderId!),
     enabled: !!folder?.parentFolderId,
@@ -24,12 +24,23 @@ function useBreadcrumbs(folderId?: string) {
     crumbs.push({ id: parentFolder.id, name: parentFolder.name });
   if (folder) crumbs.push({ id: folder.id, name: folder.name });
 
-  return crumbs;
+  return { crumbs, isLoading: folderLoading || parentLoading };
 }
 
 export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
   const navigate = useNavigate();
-  const crumbs = useBreadcrumbs(folderId);
+  const { crumbs, isLoading } = useBreadcrumbs(folderId);
+
+  if (isLoading && folderId) {
+    return (
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-[13px] text-wabi-muted"
+      >
+        <span className="opacity-50">…</span>
+      </nav>
+    );
+  }
 
   return (
     <nav

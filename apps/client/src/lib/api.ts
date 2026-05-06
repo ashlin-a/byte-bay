@@ -14,6 +14,7 @@ class ApiError extends Error {
 const apiClient = axios.create({
   baseURL: '/api',
   withCredentials: true,
+  timeout: 30_000,
 });
 
 async function request<T>(

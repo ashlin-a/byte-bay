@@ -14,6 +14,46 @@ import { ActionBar } from './ActionBar';
 import { useToast } from './Toast';
 import { tokens } from '../lib/tokens';
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/svg+xml',
+  'image/tiff',
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'text/markdown',
+  'text/html',
+  'text/css',
+  'text/javascript',
+  'application/json',
+  'application/javascript',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-msvideo',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/ogg',
+  'audio/flac',
+  'audio/aac',
+  'application/zip',
+  'application/gzip',
+  'application/x-tar',
+  'application/vnd.rar',
+  'application/x-7z-compressed',
+  'application/octet-stream',
+]);
+
 type ViewMode = 'grid' | 'list';
 
 type SelectableItem = { id: string; name: string; kind: 'file' | 'folder' };
@@ -146,7 +186,24 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
   // Upload flow
   const handleFiles = async (fileList: FileList) => {
-    const newItems: UploadItem[] = Array.from(fileList).map((f) => ({
+    const rejected: string[] = [];
+    const validFiles = Array.from(fileList).filter((f) => {
+      if (f.size > MAX_FILE_SIZE) {
+        rejected.push(`${f.name} (too large, max 5 GB)`);
+        return false;
+      }
+      if (f.type && !ALLOWED_MIME_TYPES.has(f.type)) {
+        rejected.push(`${f.name} (unsupported file type)`);
+        return false;
+      }
+      return true;
+    });
+    if (rejected.length > 0) {
+      showToast(`Skipped: ${rejected.join(', ')}`);
+    }
+    if (validFiles.length === 0) return;
+
+    const newItems: UploadItem[] = validFiles.map((f) => ({
       id: crypto.randomUUID(),
       name: f.name,
       progress: 0,
@@ -156,7 +213,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
     setUploads((prev) => [...prev, ...newItems]);
 
     await Promise.all(
-      Array.from(fileList).map(async (file, i) => {
+      validFiles.map(async (file, i) => {
         const item = newItems[i]!;
         try {
           const { uploadUrl } = await filesApi.initiateUpload({
@@ -396,8 +453,13 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
               className="flex items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (newFolderName.trim())
-                  createFolderMutation.mutate(newFolderName.trim());
+                const name = newFolderName.trim();
+                if (!name) return;
+                if (name.length > 255) {
+                  showToast('Folder name must be 255 characters or less');
+                  return;
+                }
+                createFolderMutation.mutate(name);
               }}
             >
               <input
