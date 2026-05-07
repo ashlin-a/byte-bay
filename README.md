@@ -86,12 +86,6 @@ AWS_PRESIGN_ENDPOINT_URL=http://localhost:9000
 PRESIGNED_URL_TTL=3600
 ```
 
-Fill in `apps/client/.env`:
-
-```env
-VITE_API_URL=http://localhost:3000
-```
-
 ## Running the Project
 
 ### With Docker (recommended)

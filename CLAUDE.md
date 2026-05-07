@@ -114,7 +114,7 @@ router.post(
 **Drizzle adapter** requires explicit schema: `drizzleAdapter(db, { provider: 'pg', schema: { user, session, account, verification } })` — omitting `schema` causes "model not found" at runtime.
 
 - **Server config:** `apps/api/src/config/auth.ts`
-- **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here
+- **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here. `baseURL: window.location.origin` — works with both Vite dev proxy (`:5173→:3000`) and Docker nginx proxy (`:80→api:3000`). No `VITE_API_URL` needed.
 - **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
 - **Better Auth tables** (`user`, `session`, `account`, `verification`) — schema in `src/modules/auth/auth.schema.ts`
 - **Custom routes:** `POST /api/auth/sign-up` (Zod validated), `GET /api/auth/me` (requireAuth)
@@ -137,7 +137,7 @@ Both clients set `requestChecksumCalculation: 'WHEN_REQUIRED'` and `forcePathSty
 
 ## Error Handling
 
-`src/middlewares/error-handler.ts` reads `err.status` when present; falls back to 500. Throw typed errors from services:
+`src/middlewares/error-handler.ts` reads `err.status` when present; falls back to 500. Also handles Better Auth `APIError` which uses string status codes (e.g. `"UNPROCESSABLE_ENTITY"`) — mapped to numeric HTTP codes via `NAMED_STATUS` map. Throw typed errors from services:
 
 ```typescript
 class ConflictError extends Error {
@@ -307,7 +307,7 @@ apps/client/src/
     MoveModal.tsx     — move-to-folder dialog
     ShareModal.tsx    — create/revoke shared links
     UploadProgress.tsx — per-file progress toasts (bottom-right)
-    Toast.tsx         — bottom-center toast pill; also exports useToast() hook
+    Toast.tsx         — stacking toast cards (fixed bottom-right); exports useToast() hook: showToast(msg, type?, duration?) where type is 'info' | 'success' | 'error' (default 'info', duration 3500ms). Each card has a left accent stripe + shrinking progress bar. Errors use wabi-alt (terracotta), others wabi-accent (sage).
 ```
 
 ### Route Tree Generation
