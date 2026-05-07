@@ -185,16 +185,10 @@ Build and run full stack:
 docker compose up --build
 ```
 
-Run migrations after first boot — **`bun run db:migrate` unreliable in this project**. After `bun run db:generate`, apply each migration manually:
+Run migrations after first boot:
 
 ```bash
-# 1. Apply SQL
-docker compose exec postgres psql -U postgres -d bytebay -f /dev/stdin < apps/api/drizzle/<migration>.sql
-# 2. Get hash
-openssl dgst -sha256 apps/api/drizzle/<migration>.sql | awk '{print $2}'
-# 3. Record hash
-docker compose exec postgres psql -U postgres -d bytebay -c \
-  "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('<hash>', $(date +%s)000);"
+cd apps/api && DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay bun run db:migrate
 ```
 
 | Service  | Container port            | Host port  |

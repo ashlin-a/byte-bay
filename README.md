@@ -97,16 +97,10 @@ Starts postgres, RustFS, API, and client together:
 docker compose up --build
 ```
 
-**Migrations** — `bun run db:migrate` is unreliable in this project. Apply each migration manually:
+**Migrations** — after first boot, run:
 
 ```bash
-# 1. Apply SQL
-docker compose exec postgres psql -U postgres -d bytebay -f /dev/stdin < apps/api/drizzle/<migration>.sql
-# 2. Get hash
-openssl dgst -sha256 apps/api/drizzle/<migration>.sql | awk '{print $2}'
-# 3. Record it
-docker compose exec postgres psql -U postgres -d bytebay -c \
-  "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('<hash>', $(date +%s)000);"
+cd apps/api && DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay bun run db:migrate
 ```
 
 **RustFS** — create the `bytebay` bucket on first boot at `http://localhost:9001` (credentials: `rustfs` / `rustfs123`).
