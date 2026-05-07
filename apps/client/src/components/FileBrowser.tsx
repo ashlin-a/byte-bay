@@ -171,6 +171,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
     );
     showToast(
       `${items.length} item${items.length > 1 ? 's' : ''} moved to trash`,
+      'success',
     );
     clearSelection();
   };
@@ -180,7 +181,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
       const { url } = await filesApi.getDownloadUrl(file.id);
       window.open(url, '_blank', 'noopener');
     } catch {
-      showToast('Failed to get download URL');
+      showToast('Failed to get download URL', 'error');
     }
   };
 
@@ -199,7 +200,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
       return true;
     });
     if (rejected.length > 0) {
-      showToast(`Skipped: ${rejected.join(', ')}`);
+      showToast(`Skipped: ${rejected.join(', ')}`, 'error');
     }
     if (validFiles.length === 0) return;
 
@@ -456,7 +457,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                 const name = newFolderName.trim();
                 if (!name) return;
                 if (name.length > 255) {
-                  showToast('Folder name must be 255 characters or less');
+                  showToast(
+                    'Folder name must be 255 characters or less',
+                    'error',
+                  );
                   return;
                 }
                 createFolderMutation.mutate(name);
@@ -877,7 +881,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
           currentFolderId={folderId}
           onClose={() => setMoveModalItems(null)}
           onSuccess={(msg) => {
-            showToast(msg);
+            showToast(msg, 'success');
             setMoveModalItems(null);
             clearSelection();
           }}
@@ -891,7 +895,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
           fileName={shareTarget.name}
           onClose={() => setShareTarget(null)}
           onSuccess={(msg) => {
-            showToast(msg);
+            showToast(msg, 'success');
           }}
         />
       )}

@@ -1,49 +1,117 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { tokens } from '../lib/tokens';
 
-interface ToastProps {
+export type ToastType = 'info' | 'success' | 'error';
+
+interface ToastItem {
+  id: string;
   message: string;
-  onDismiss: () => void;
-  duration?: number;
+  type: ToastType;
+  duration: number;
 }
 
-export function Toast({ message, onDismiss, duration = 2200 }: ToastProps) {
-  const [visible, setVisible] = useState(true);
+interface ToastCardProps {
+  item: ToastItem;
+  onDismiss: (id: string) => void;
+}
+
+function ToastCard({ item, onDismiss }: ToastCardProps) {
+  const [show, setShow] = useState(false);
+  const dismissedRef = useRef(false);
+
+  const dismiss = () => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    setShow(false);
+    setTimeout(() => onDismiss(item.id), 280);
+  };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setVisible(false);
-      setTimeout(onDismiss, 200);
-    }, duration);
-    return () => clearTimeout(timer);
-  }, [duration, onDismiss]);
+    const raf = requestAnimationFrame(() => setShow(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(dismiss, item.duration);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const isError = item.type === 'error';
+  const color = isError ? tokens.alt : tokens.accent;
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className={`
-        absolute bottom-4 left-1/2 -translate-x-1/2
-        bg-wabi-text text-wabi-bg px-[18px] py-2 rounded-full
-        text-[12.5px] font-sans pointer-events-none whitespace-nowrap
-        shadow-[0_4px_20px_rgba(42,37,32,0.18)] z-50
-        motion-safe:transition-opacity duration-200
-        ${visible ? 'opacity-100' : 'opacity-0'}
-      `}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
+      className="relative w-[320px] bg-wabi-surface border border-wabi-border rounded-[10px] shadow-[0_4px_24px_rgba(42,37,32,0.13)] overflow-hidden"
+      style={{
+        transition: 'opacity 280ms ease, transform 280ms ease',
+        opacity: show ? 1 : 0,
+        transform: show ? 'translateX(0)' : 'translateX(1.25rem)',
+      }}
     >
-      {message}
+      <div
+        className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-[10px]"
+        style={{ background: color }}
+      />
+
+      <div className="pl-[18px] pr-3 py-3 flex items-start gap-2">
+        <span className="flex-1 text-[13px] text-wabi-text font-sans leading-snug">
+          {item.message}
+        </span>
+        <button
+          onClick={dismiss}
+          aria-label="Dismiss"
+          className="shrink-0 text-wabi-muted hover:text-wabi-text transition-colors cursor-pointer border-none bg-transparent p-0 text-[18px] leading-none mt-[-1px]"
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="h-[2px] bg-wabi-border">
+        <div
+          className="h-full origin-left"
+          style={{
+            background: color,
+            animationName: 'toast-progress',
+            animationTimingFunction: 'linear',
+            animationFillMode: 'forwards',
+            animationDuration: `${item.duration}ms`,
+          }}
+        />
+      </div>
     </div>
   );
 }
 
 export function useToast() {
-  const [toast, setToast] = useState<string | null>(null);
+  const [items, setItems] = useState<ToastItem[]>([]);
 
-  const showToast = (msg: string) => setToast(msg);
-  const clearToast = () => setToast(null);
+  const showToast = (
+    message: string,
+    type: ToastType = 'info',
+    duration = 3500,
+  ) => {
+    setItems((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), message, type, duration },
+    ]);
+  };
 
-  const toastEl = toast ? (
-    <Toast message={toast} onDismiss={clearToast} />
-  ) : null;
+  const dismiss = (id: string) =>
+    setItems((prev) => prev.filter((t) => t.id !== id));
+
+  const toastEl =
+    items.length > 0 ? (
+      <div className="fixed bottom-6 right-6 flex flex-col gap-2 z-[60] pointer-events-none">
+        {items.map((item) => (
+          <div key={item.id} className="pointer-events-auto">
+            <ToastCard item={item} onDismiss={dismiss} />
+          </div>
+        ))}
+      </div>
+    ) : null;
 
   return { showToast, toastEl };
 }
