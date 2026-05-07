@@ -1,6 +1,7 @@
 # 🌊 ByteBay
 
-> **Status:** 🛠️ Under Active Development
+> [!WARNING]
+> **This project is under active development.** APIs, schema, and features may change without notice. Not production-ready.
 
 **ByteBay** is a modern, high-performance cloud storage application (a Google Drive clone). Built as a Turborepo monorepo with a React frontend and an Express backend, powered entirely by the Bun runtime.
 
