@@ -10,6 +10,7 @@ const mockGetFile = mock<() => Promise<unknown>>(async () => null);
 const mockGetDownloadUrl = mock<() => Promise<unknown>>(async () => null);
 const mockMoveFile = mock<() => Promise<unknown>>(async () => null);
 const mockTrashFile = mock<() => Promise<unknown>>(async () => null);
+const mockFinalizeUpload = mock<() => Promise<unknown>>(async () => null);
 
 mock.module('./files.service.js', () => ({
   initiateUpload: mockInitiateUpload,
@@ -18,6 +19,7 @@ mock.module('./files.service.js', () => ({
   getDownloadUrl: mockGetDownloadUrl,
   moveFile: mockMoveFile,
   trashFile: mockTrashFile,
+  finalizeUpload: mockFinalizeUpload,
 }));
 
 const {
@@ -27,6 +29,7 @@ const {
   listFiles,
   moveFile,
   trashFile,
+  finalizeUpload,
 } = await import('./files.controller.js');
 
 // --- Helpers -----------------------------------------------------------------
@@ -49,6 +52,7 @@ beforeEach(() => {
   mockGetDownloadUrl.mockClear();
   mockMoveFile.mockClear();
   mockTrashFile.mockClear();
+  mockFinalizeUpload.mockClear();
 });
 
 // --- initiateUpload ----------------------------------------------------------
@@ -260,6 +264,39 @@ describe('moveFile', () => {
       next,
     );
     expect(next).toHaveBeenCalled();
+  });
+});
+
+// --- finalizeUpload ----------------------------------------------------------
+
+describe('finalizeUpload', () => {
+  it('responds 200 with finalized file', async () => {
+    const file = { id: 'file-1', uploadStatus: 'complete' };
+    mockFinalizeUpload.mockResolvedValueOnce(file);
+
+    const { res, status, json } = makeRes();
+    await finalizeUpload(
+      { params: { id: 'file-1' } } as Request<{ id: string }>,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: file });
+  });
+
+  it('delegates error to next when service throws', async () => {
+    const error = new Error('not found');
+    mockFinalizeUpload.mockRejectedValueOnce(error);
+
+    const { res } = makeRes();
+    await finalizeUpload(
+      { params: { id: 'file-1' } } as Request<{ id: string }>,
+      res,
+      next,
+    );
+
+    expect(next).toHaveBeenCalledWith(error);
   });
 });
 

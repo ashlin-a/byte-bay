@@ -101,6 +101,7 @@ export const FileRecordSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   isTrashed: z.boolean(),
+  uploadStatus: z.string(),
 });
 export type FileRecord = z.infer<typeof FileRecordSchema>;
 
@@ -197,6 +198,8 @@ export const filesApi = {
   move: (id: string, folderId: string | null) =>
     patch(FileRecordSchema, `/files/${id}`, { folderId }),
   trash: (id: string) => del(FileRecordSchema, `/files/${id}`),
+  finalizeUpload: (id: string) =>
+    post(FileRecordSchema, `/files/${id}/finalize`, {}),
 };
 
 // ── Shared Links ──────────────────────────────────────────────────────────────

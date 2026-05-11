@@ -88,6 +88,20 @@ export const moveFile = async (
   }
 };
 
+export const finalizeUpload = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = res.locals['session'].user.id as string;
+    const file = await filesService.finalizeUpload(req.params.id, userId);
+    res.status(200).json({ success: true, data: file });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const trashFile = async (
   req: Request<{ id: string }>,
   res: Response,

@@ -7,7 +7,11 @@ import { createEvent } from '../audit-events/audit-events.service.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
 import { foldersTable } from '../folders/folders.schema.js';
 import { filesTable } from './files.schema.js';
-import { InitiateUploadInput, MoveFileInput } from './files.interfaces.js';
+import {
+  FinalizeNotFoundError,
+  InitiateUploadInput,
+  MoveFileInput,
+} from './files.interfaces.js';
 
 const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
 
@@ -24,6 +28,7 @@ export const initiateUpload = async (
         name: input.name,
         mimeType: input.mimeType ?? null,
         sizeBytes: input.sizeBytes,
+        uploadStatus: 'pending',
       })
       .returning();
 
@@ -112,12 +117,29 @@ export const listFiles = async (userId: string, folderId?: string) => {
   const conditions = [
     eq(filesTable.ownerId, userId),
     eq(filesTable.isTrashed, false),
+    eq(filesTable.uploadStatus, 'complete'),
   ];
   if (folderId) conditions.push(eq(filesTable.folderId, folderId));
   return db
     .select()
     .from(filesTable)
     .where(and(...conditions));
+};
+
+export const finalizeUpload = async (fileId: string, userId: string) => {
+  const [file] = await db
+    .update(filesTable)
+    .set({ uploadStatus: 'complete' })
+    .where(
+      and(
+        eq(filesTable.id, fileId),
+        eq(filesTable.ownerId, userId),
+        eq(filesTable.uploadStatus, 'pending'),
+      ),
+    )
+    .returning();
+  if (!file) throw new FinalizeNotFoundError();
+  return file;
 };
 
 export const getFile = async (fileId: string, userId: string) => {

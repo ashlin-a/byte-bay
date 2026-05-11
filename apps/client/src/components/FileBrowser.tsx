@@ -1,5 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
-import axios from 'axios';
+import { useState, useCallback } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { foldersApi, filesApi, type Folder, type FileRecord } from '../lib/api';
@@ -7,52 +6,14 @@ import { FileIcon, mimeToIconType } from './FileIcon';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu';
 import { MoveModal } from './MoveModal';
 import { ShareModal } from './ShareModal';
-import { UploadProgress, type UploadItem } from './UploadProgress';
+import { UploadProgress } from './UploadProgress';
 import { BreadcrumbNav } from './BreadcrumbNav';
 import { TopBar } from './TopBar';
 import { ActionBar } from './ActionBar';
 import { useToast } from './Toast';
 import { tokens } from '../lib/tokens';
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'image/svg+xml',
-  'image/tiff',
-  'application/pdf',
-  'text/plain',
-  'text/csv',
-  'text/markdown',
-  'text/html',
-  'text/css',
-  'text/javascript',
-  'application/json',
-  'application/javascript',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-  'video/x-msvideo',
-  'audio/mpeg',
-  'audio/wav',
-  'audio/ogg',
-  'audio/flac',
-  'audio/aac',
-  'application/zip',
-  'application/gzip',
-  'application/x-tar',
-  'application/vnd.rar',
-  'application/x-7z-compressed',
-  'application/octet-stream',
-]);
+import { formatBytes } from '../lib/constants';
+import { useUploadManager } from '../hooks/useUploadManager';
 
 type ViewMode = 'grid' | 'list';
 
@@ -68,18 +29,15 @@ interface FileBrowserProps {
   folderId?: string;
 }
 
-function formatBytes(bytes: number | null): string {
-  if (!bytes) return '—';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function FileBrowser({ folderId }: FileBrowserProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast, toastEl } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { uploads, getRootProps, getInputProps, isDragActive, open } =
+    useUploadManager(folderId, queryClient, (msgs) =>
+      msgs.forEach((m) => showToast(m, 'error')),
+    );
 
   const [view, setView] = useState<ViewMode>(
     () => (localStorage.getItem('bytebay:view') as ViewMode) ?? 'grid',
@@ -87,7 +45,6 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectMode, setSelectMode] = useState(false);
   const [clipboard, setClipboard] = useState<SelectableItem[] | null>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const [moveModalItems, setMoveModalItems] = useState<SelectableItem[] | null>(
@@ -97,7 +54,6 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
     id: string;
     name: string;
   } | null>(null);
-  const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [newFolderMode, setNewFolderMode] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
 
@@ -183,78 +139,6 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
     } catch {
       showToast('Failed to get download URL', 'error');
     }
-  };
-
-  // Upload flow
-  const handleFiles = async (fileList: FileList) => {
-    const rejected: string[] = [];
-    const validFiles = Array.from(fileList).filter((f) => {
-      if (f.size > MAX_FILE_SIZE) {
-        rejected.push(`${f.name} (too large, max 5 GB)`);
-        return false;
-      }
-      if (f.type && !ALLOWED_MIME_TYPES.has(f.type)) {
-        rejected.push(`${f.name} (unsupported file type)`);
-        return false;
-      }
-      return true;
-    });
-    if (rejected.length > 0) {
-      showToast(`Skipped: ${rejected.join(', ')}`, 'error');
-    }
-    if (validFiles.length === 0) return;
-
-    const newItems: UploadItem[] = validFiles.map((f) => ({
-      id: crypto.randomUUID(),
-      name: f.name,
-      progress: 0,
-      done: false,
-      sizeLabel: formatBytes(f.size),
-    }));
-    setUploads((prev) => [...prev, ...newItems]);
-
-    await Promise.all(
-      validFiles.map(async (file, i) => {
-        const item = newItems[i]!;
-        try {
-          const { uploadUrl } = await filesApi.initiateUpload({
-            name: file.name,
-            mimeType: file.type || undefined,
-            sizeBytes: file.size,
-            folderId,
-          });
-
-          await axios.put(uploadUrl, file, {
-            headers: file.type ? { 'Content-Type': file.type } : undefined,
-            onUploadProgress: (e) => {
-              const pct = e.total ? Math.round((e.loaded / e.total) * 100) : 0;
-              setUploads((prev) =>
-                prev.map((u) =>
-                  u.id === item.id ? { ...u, progress: pct } : u,
-                ),
-              );
-            },
-          });
-
-          setUploads((prev) =>
-            prev.map((u) =>
-              u.id === item.id ? { ...u, progress: 100, done: true } : u,
-            ),
-          );
-        } catch {
-          setUploads((prev) =>
-            prev.map((u) =>
-              u.id === item.id
-                ? { ...u, error: 'Upload failed', progress: 0 }
-                : u,
-            ),
-          );
-        }
-      }),
-    );
-
-    queryClient.invalidateQueries({ queryKey: ['files', folderId] });
-    setTimeout(() => setUploads([]), 3000);
   };
 
   const buildContextMenuItems = (item: SelectableItem): ContextMenuItem[] => {
@@ -507,7 +391,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
           <button
             className="px-3.5 py-1.5 bg-wabi-text text-wabi-bg border-none rounded-lg text-[12.5px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => open()}
           >
             Upload
           </button>
@@ -535,25 +419,16 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
       {/* Content area */}
       <main
+        {...getRootProps()}
         className={`
           flex-1 overflow-y-auto px-6 py-5 relative
           outline-2 outline-offset-[-2px] transition-all duration-200 rounded-sm
-          ${dragOver ? 'outline-dashed outline-wabi-accent' : 'outline-transparent'}
+          ${isDragActive ? 'outline-dashed outline-wabi-accent' : 'outline-transparent'}
         `}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          if (e.dataTransfer.files.length > 0)
-            handleFiles(e.dataTransfer.files);
-        }}
         onClick={() => setCtxMenu(null)}
       >
-        {dragOver && (
+        <input {...getInputProps()} />
+        {isDragActive && (
           <div
             className="absolute inset-0 flex items-center justify-center text-[15px] pointer-events-none rounded-sm z-10"
             style={{ background: `${tokens.accent}10`, color: tokens.accent }}
@@ -902,21 +777,6 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
       {/* Upload progress */}
       <UploadProgress items={uploads} />
-
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        aria-hidden
-        onChange={(e) => {
-          if (e.target.files?.length) {
-            handleFiles(e.target.files);
-            e.target.value = '';
-          }
-        }}
-      />
     </div>
   );
 }

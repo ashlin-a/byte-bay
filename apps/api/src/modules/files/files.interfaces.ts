@@ -67,3 +67,10 @@ export type MoveFileInput = z.infer<typeof moveFileSchema>;
 export type File = typeof filesTable.$inferSelect;
 export type InsertFileDTO = typeof filesTable.$inferInsert;
 export type FileVersion = typeof fileVersionsTable.$inferSelect;
+
+export class FinalizeNotFoundError extends Error {
+  status = 404;
+  constructor() {
+    super('File not found');
+  }
+}

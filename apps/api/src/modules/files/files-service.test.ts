@@ -79,6 +79,7 @@ const {
   listFiles,
   moveFile,
   trashFile,
+  finalizeUpload,
 } = await import('./files.service.js');
 
 // --- Fixtures ----------------------------------------------------------------
@@ -94,6 +95,7 @@ const mockFile = {
   currentVersionId: 'version-1',
   folderId: null,
   isTrashed: false,
+  uploadStatus: 'complete',
   createdAt: now,
   updatedAt: now,
 };
@@ -250,6 +252,29 @@ describe('getDownloadUrl', () => {
     const result = await getDownloadUrl('file-1', 'user-1');
     expect(result).toBe('https://presigned.example.com/object');
     expect(mockGetSignedUrl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('finalizeUpload', () => {
+  beforeEach(clearDbMocks);
+
+  it('returns finalized file on success', async () => {
+    const finalized = { ...mockFile, uploadStatus: 'complete' };
+    mockDbUpdateReturning.mockResolvedValueOnce([finalized]);
+    const result = await finalizeUpload('file-1', 'user-1');
+    expect(result).toEqual(finalized);
+    expect(result.uploadStatus).toBe('complete');
+  });
+
+  it('throws FinalizeNotFoundError when file not found or not pending', async () => {
+    // mockDbUpdateReturning returns [] by default
+    let err: unknown;
+    try {
+      await finalizeUpload('file-1', 'user-1');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as { status?: number }).status).toBe(404);
   });
 });
 

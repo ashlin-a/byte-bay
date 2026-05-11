@@ -23,6 +23,7 @@ router.patch(
   validate(moveFileSchema),
   filesController.moveFile,
 );
+router.post('/:id/finalize', express.json(), filesController.finalizeUpload);
 router.delete('/:id', filesController.trashFile);
 
 export default router;

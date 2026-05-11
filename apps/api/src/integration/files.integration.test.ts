@@ -21,7 +21,7 @@ const ctx = await getTestContext();
 app = ctx.app;
 sql = ctx.sql;
 
-// --- Helper ------------------------------------------------------------------
+// --- Helpers -----------------------------------------------------------------
 
 async function createFile(overrides: Record<string, unknown> = {}) {
   const res = await request(app)
@@ -29,6 +29,14 @@ async function createFile(overrides: Record<string, unknown> = {}) {
     .set('Cookie', sessionCookie)
     .send({ name: 'test.txt', sizeBytes: 12, ...overrides });
   return res.body.data as { file: { id: string }; uploadUrl: string };
+}
+
+async function createAndFinalizeFile(overrides: Record<string, unknown> = {}) {
+  const data = await createFile(overrides);
+  await request(app)
+    .post(`/api/files/${data.file.id}/finalize`)
+    .set('Cookie', sessionCookie);
+  return data;
 }
 
 // --- beforeEach --------------------------------------------------------------
@@ -171,8 +179,8 @@ describe('GET /api/files', () => {
   });
 
   it('200 returns list of files from real DB', async () => {
-    await createFile({ name: 'a.txt' });
-    await createFile({ name: 'b.txt' });
+    await createAndFinalizeFile({ name: 'a.txt' });
+    await createAndFinalizeFile({ name: 'b.txt' });
 
     const res = await request(app)
       .get('/api/files')
@@ -314,6 +322,80 @@ describe('PATCH /api/files/:id', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.folderId).toBeNull();
+  });
+});
+
+// --- POST /api/files/:id/finalize --------------------------------------------
+
+describe('POST /api/files/:id/finalize', () => {
+  it('401 when unauthenticated', async () => {
+    const { file } = await createFile();
+    const res = await request(app).post(`/api/files/${file.id}/finalize`);
+    expect(res.status).toBe(401);
+  });
+
+  it('404 when file not found', async () => {
+    const res = await request(app)
+      .post(`/api/files/${UNKNOWN_UUID}/finalize`)
+      .set('Cookie', sessionCookie);
+    expect(res.status).toBe(404);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('200 marks pending file as complete', async () => {
+    const { file } = await createFile({ name: 'upload.txt' });
+
+    // Verify file starts as pending
+    const before =
+      await sql`SELECT upload_status FROM files WHERE id = ${file.id}`;
+    expect(before[0]!.upload_status).toBe('pending');
+
+    const res = await request(app)
+      .post(`/api/files/${file.id}/finalize`)
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.uploadStatus).toBe('complete');
+
+    // Verify DB updated
+    const after =
+      await sql`SELECT upload_status FROM files WHERE id = ${file.id}`;
+    expect(after[0]!.upload_status).toBe('complete');
+  });
+
+  it('200 file appears in list after finalize', async () => {
+    const { file } = await createFile({ name: 'hidden.txt' });
+
+    // Not visible before finalize (pending)
+    const before = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+    expect(before.body.data).toHaveLength(0);
+
+    await request(app)
+      .post(`/api/files/${file.id}/finalize`)
+      .set('Cookie', sessionCookie);
+
+    const after = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+    expect(after.body.data).toHaveLength(1);
+    expect(after.body.data[0].id).toBe(file.id);
+  });
+
+  it('404 on second finalize call (already complete)', async () => {
+    const { file } = await createFile();
+
+    await request(app)
+      .post(`/api/files/${file.id}/finalize`)
+      .set('Cookie', sessionCookie);
+
+    const res = await request(app)
+      .post(`/api/files/${file.id}/finalize`)
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(404);
   });
 });
 

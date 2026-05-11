@@ -30,6 +30,7 @@ export const filesTable = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
     isTrashed: boolean('is_trashed').notNull().default(false),
+    uploadStatus: text('upload_status').notNull().default('complete'),
   },
   (table) => [
     uniqueIndex('files_owner_folder_name_idx').on(
