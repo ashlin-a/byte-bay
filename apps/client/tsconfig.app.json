@@ -8,6 +8,7 @@
     "declaration": false,
     "declarationMap": false,
     "noEmit": true,
+    "rootDir": "./src",
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./src/*"]

@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(grep -r \"sql\\\\`\" /Users/codename/Documents/Projects/byte-bay/apps/api/src/modules --include=\"*.service.ts\")"
+      "Bash(grep -r \"sql\\\\`\" /Users/codename/Documents/Projects/byte-bay/apps/api/src/modules --include=\"*.service.ts\")",
+      "Bash(xargs ls)"
     ]
   }
 }
