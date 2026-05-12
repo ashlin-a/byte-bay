@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import type { CreateSharedLinkInput } from './shared-links.interfaces.js';
 import * as sharedLinksService from './shared-links.service.js';
+import { getSession } from '../../utils/session.js';
 
 export const createSharedLink = async (
   req: Request<object, object, CreateSharedLinkInput>,
@@ -8,7 +9,7 @@ export const createSharedLink = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const link = await sharedLinksService.createSharedLink(userId, req.body);
     res.status(201).json({ success: true, data: link });
   } catch (error) {
@@ -39,7 +40,7 @@ export const revokeSharedLink = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const link = await sharedLinksService.revokeLink(req.params.id, userId);
     if (!link) {
       res.status(404).json({ success: false, message: 'Link not found' });

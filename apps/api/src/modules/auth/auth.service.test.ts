@@ -17,8 +17,8 @@ mock.module('../../config/auth.js', () => ({
   auth: { api: { signUpEmail: mockSignUpEmail } },
 }));
 
-const { ConflictError, findUserByEmail, signUpUser } =
-  await import('./auth.service.js');
+const { findUserByEmail, signUpUser } = await import('./auth.service.js');
+const { ConflictError } = await import('./auth.interfaces.js');
 
 // ---------------------------------------------------------------------------
 

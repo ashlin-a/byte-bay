@@ -12,6 +12,7 @@ type FileType =
 interface FileIconProps {
   type: FileType;
   size?: number;
+  'aria-label'?: string;
 }
 
 const iconColors: Record<FileType, string> = {
@@ -24,8 +25,15 @@ const iconColors: Record<FileType, string> = {
   other: tokens.muted,
 };
 
-export function FileIcon({ type, size = 36 }: FileIconProps) {
+export function FileIcon({
+  type,
+  size = 36,
+  'aria-label': ariaLabel,
+}: FileIconProps) {
   const c = iconColors[type] ?? iconColors.other;
+  const ariaProps = ariaLabel
+    ? { 'aria-label': ariaLabel, role: 'img' as const }
+    : { 'aria-hidden': true as const };
 
   if (type === 'folder') {
     return (
@@ -34,7 +42,7 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        aria-hidden
+        {...ariaProps}
       >
         <path
           d="M2 8C2 6.9 2.9 6 4 6H10L12 8H20C21.1 8 22 8.9 22 10V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V8Z"
@@ -55,7 +63,7 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        aria-hidden
+        {...ariaProps}
       >
         <path
           d="M14 2L20 8V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2H14Z"
@@ -92,7 +100,7 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        aria-hidden
+        {...ariaProps}
       >
         <rect
           x="3"
@@ -123,7 +131,7 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        aria-hidden
+        {...ariaProps}
       >
         <rect
           x="2"
@@ -155,7 +163,7 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
         height={size}
         viewBox="0 0 24 24"
         fill="none"
-        aria-hidden
+        {...ariaProps}
       >
         <rect
           x="3"
@@ -195,7 +203,13 @@ export function FileIcon({ type, size = 36 }: FileIconProps) {
 
   // doc / other
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      {...ariaProps}
+    >
       <path
         d="M14 2L20 8V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2H14Z"
         fill={c}

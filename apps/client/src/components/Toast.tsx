@@ -88,10 +88,16 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
 export function useToast() {
   const [items, setItems] = useState<ToastItem[]>([]);
 
+  const DURATION: Record<ToastType, number> = {
+    error: 5000,
+    success: 2500,
+    info: 3500,
+  };
+
   const showToast = (
     message: string,
     type: ToastType = 'info',
-    duration = 3500,
+    duration = DURATION[type],
   ) => {
     setItems((prev) => [
       ...prev,

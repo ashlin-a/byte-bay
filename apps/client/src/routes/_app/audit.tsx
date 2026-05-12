@@ -137,7 +137,7 @@ function AuditPage() {
                 return (
                   <tr key={event.id}>
                     <td className="px-3 py-[11px] text-[12px] text-wabi-muted font-mono border-b border-wabi-border">
-                      {new Date(event.createdAt).toLocaleString()}
+                      {new Date(event.createdAt).toLocaleString('en-GB')}
                     </td>
                     <td className="px-3 py-[11px] text-[13px] text-wabi-text border-b border-wabi-border">
                       <span

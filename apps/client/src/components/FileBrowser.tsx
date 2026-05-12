@@ -690,7 +690,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                     —
                   </td>
                   <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
-                    {new Date(folder.updatedAt).toLocaleDateString()}
+                    {new Date(folder.updatedAt).toLocaleDateString('en-GB')}
                   </td>
                 </tr>
               ))}
@@ -737,7 +737,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                     {formatBytes(file.sizeBytes)}
                   </td>
                   <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
-                    {new Date(file.updatedAt).toLocaleDateString()}
+                    {new Date(file.updatedAt).toLocaleDateString('en-GB')}
                   </td>
                 </tr>
               ))}

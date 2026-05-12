@@ -18,6 +18,7 @@ import {
   MoveFileInput,
   UploadFolderNotFoundError,
 } from './files.interfaces.js';
+import { NotFoundError } from '../../utils/errors.js';
 
 const PRESIGNED_TTL = Math.min(
   parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10),
@@ -216,12 +217,7 @@ export const moveFile = async (
           eq(foldersTable.isTrashed, false),
         ),
       );
-    if (!folder) {
-      const err = Object.assign(new Error('Target folder not found'), {
-        status: 404,
-      });
-      throw err;
-    }
+    if (!folder) throw new NotFoundError('Target folder not found');
   }
 
   const [updated] = await db

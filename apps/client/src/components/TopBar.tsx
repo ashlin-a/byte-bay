@@ -1,14 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { signOut, useSession } from '../lib/auth-client';
-import { tokens } from '../lib/tokens';
 import { useState } from 'react';
 
-interface TopBarProps {
-  onSearch?: (q: string) => void;
-}
-
-export function TopBar({ onSearch }: TopBarProps) {
+export function TopBar() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -39,29 +34,6 @@ export function TopBar({ onSearch }: TopBarProps) {
       >
         ByteBay
       </button>
-
-      <div className="flex-1 max-w-[360px] relative">
-        <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={tokens.muted}
-          strokeWidth="2"
-          aria-hidden
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="search"
-          placeholder="Search files and folders…"
-          aria-label="Search files and folders"
-          className="w-full pl-9 pr-4 py-1.5 border border-wabi-border rounded-full bg-wabi-bg text-[13px] text-wabi-text outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:border-wabi-accent transition-colors"
-          onChange={(e) => onSearch?.(e.target.value)}
-        />
-      </div>
 
       <div className="ml-auto flex items-center gap-2">
         {/* Nav links */}

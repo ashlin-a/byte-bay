@@ -8,6 +8,7 @@ import {
   ParentFolderNotFoundError,
   type CreateFolderInput,
 } from './folders.interfaces.js';
+import { NotFoundError } from '../../utils/errors.js';
 
 export const listFolders = async (ownerId: string, parentFolderId?: string) => {
   const conditions = [
@@ -107,12 +108,7 @@ export const moveFolder = async (
           eq(foldersTable.isTrashed, false),
         ),
       );
-    if (!target) {
-      const err = Object.assign(new Error('Target folder not found'), {
-        status: 404,
-      });
-      throw err;
-    }
+    if (!target) throw new NotFoundError('Target folder not found');
 
     const rows = await db.execute<{ id: string }>(sql`
       WITH RECURSIVE subtree AS (

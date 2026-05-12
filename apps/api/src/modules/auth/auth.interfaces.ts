@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export { ConflictError } from '../../utils/errors.js';
 
 export const signUpSchema = z.object({
   name: z.string().min(1).max(255),

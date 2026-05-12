@@ -15,7 +15,7 @@
     "@tanstack/react-router": "^1.169.2",
     "@uppy/aws-s3": "^5.1.0",
     "@uppy/core": "^5.2.0",
-    "axios": "^1.16.0",
+    "axios": "~1.16.0",
     "better-auth": "^1.6.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

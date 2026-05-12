@@ -86,7 +86,7 @@ function TrashPage() {
                   <p className="text-[14px] text-wabi-text">{folder.name}</p>
                   <p className="text-[12px] text-wabi-muted mt-0.5">
                     Folder · Deleted{' '}
-                    {new Date(folder.updatedAt).toLocaleDateString()}
+                    {new Date(folder.updatedAt).toLocaleDateString('en-GB')}
                   </p>
                 </div>
                 <div className="text-right">
@@ -114,7 +114,7 @@ function TrashPage() {
                   <p className="text-[14px] text-wabi-text">{file.name}</p>
                   <p className="text-[12px] text-wabi-muted mt-0.5">
                     {file.mimeType ?? 'File'} · Deleted{' '}
-                    {new Date(file.updatedAt).toLocaleDateString()}
+                    {new Date(file.updatedAt).toLocaleDateString('en-GB')}
                   </p>
                 </div>
                 <div className="text-right">

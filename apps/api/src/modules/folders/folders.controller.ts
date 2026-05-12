@@ -5,6 +5,7 @@ import type {
 } from './folders.interfaces.js';
 import { listFoldersQuerySchema } from './folders.interfaces.js';
 import * as foldersService from './folders.service.js';
+import { getSession } from '../../utils/session.js';
 
 export const listFolders = async (
   req: Request<object, object, object, { parentFolderId?: string }>,
@@ -19,7 +20,7 @@ export const listFolders = async (
         .json({ success: false, message: 'Invalid query parameters' });
       return;
     }
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const folders = await foldersService.listFolders(
       userId,
       parsed.data.parentFolderId,
@@ -36,7 +37,7 @@ export const createFolder = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const folder = await foldersService.createFolder(userId, req.body);
     res.status(201).json({ success: true, data: folder });
   } catch (error) {
@@ -50,7 +51,7 @@ export const getFolder = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const folder = await foldersService.getFolder(req.params.id, userId);
     if (!folder) {
       res.status(404).json({ success: false, message: 'Folder not found' });
@@ -68,7 +69,7 @@ export const updateFolder = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const { name, parentFolderId } = req.body;
     let folder: Awaited<ReturnType<typeof foldersService.getFolder>>;
     if (name !== undefined) {
@@ -96,7 +97,7 @@ export const trashFolder = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const userId = res.locals['session'].user.id as string;
+    const userId = getSession(res);
     const folder = await foldersService.trashFolder(req.params.id, userId);
     if (!folder) {
       res.status(404).json({ success: false, message: 'Folder not found' });

@@ -119,7 +119,7 @@ export function ShareModal({
                   </div>
                   <p className="text-[11px] text-wabi-muted mt-1">
                     {link.expiresAt
-                      ? `Expires ${new Date(link.expiresAt).toLocaleDateString()}`
+                      ? `Expires ${new Date(link.expiresAt).toLocaleDateString('en-GB')}`
                       : 'No expiry'}
                     {link.maxDownloads
                       ? ` · ${link.maxDownloads} max downloads`
