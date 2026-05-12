@@ -5,6 +5,7 @@ import { filesTable } from '../files/files.schema.js';
 import { foldersTable } from './folders.schema.js';
 import {
   CircularMoveError,
+  ParentFolderNotFoundError,
   type CreateFolderInput,
 } from './folders.interfaces.js';
 
@@ -26,6 +27,20 @@ export const createFolder = async (
   ownerId: string,
   input: CreateFolderInput,
 ) => {
+  if (input.parentFolderId) {
+    const [parent] = await db
+      .select({ id: foldersTable.id })
+      .from(foldersTable)
+      .where(
+        and(
+          eq(foldersTable.id, input.parentFolderId),
+          eq(foldersTable.ownerId, ownerId),
+          eq(foldersTable.isTrashed, false),
+        ),
+      );
+    if (!parent) throw new ParentFolderNotFoundError();
+  }
+
   const [folder] = await db
     .insert(foldersTable)
     .values({

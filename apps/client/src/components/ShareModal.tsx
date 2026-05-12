@@ -53,7 +53,18 @@ export function ShareModal({
 
   const handleCopy = async () => {
     if (!linkUrl) return;
-    await navigator.clipboard.writeText(linkUrl);
+    try {
+      await navigator.clipboard.writeText(linkUrl);
+    } catch {
+      // Clipboard API unavailable (non-HTTPS or denied) — select the text instead
+      const el = document.querySelector<HTMLSpanElement>('[data-share-url]');
+      if (el) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+      }
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -158,7 +169,10 @@ export function ShareModal({
 
         {linkUrl && (
           <div className="flex items-center gap-2 bg-wabi-bg border border-wabi-border rounded-lg px-3.5 py-2.5 mb-5">
-            <span className="flex-1 text-[12px] text-wabi-muted font-mono overflow-hidden text-ellipsis whitespace-nowrap">
+            <span
+              data-share-url
+              className="flex-1 text-[12px] text-wabi-muted font-mono overflow-hidden text-ellipsis whitespace-nowrap"
+            >
               {linkUrl}
             </span>
             <button

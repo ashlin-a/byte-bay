@@ -19,7 +19,10 @@ import {
   UploadFolderNotFoundError,
 } from './files.interfaces.js';
 
-const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
+const PRESIGNED_TTL = Math.min(
+  parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10),
+  3600,
+);
 
 export const initiateUpload = async (
   input: InitiateUploadInput,

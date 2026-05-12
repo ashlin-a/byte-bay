@@ -15,6 +15,11 @@ import auditEventsRouter from './modules/audit-events/audit-events.routes.js';
 
 const app: Application = express();
 
+// Health check — before all other middleware so it's always reachable
+app.get('/health', (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
 // Trust first proxy (nginx in Docker) so rate limiter reads real client IP
 app.set('trust proxy', 1);
 
@@ -36,6 +41,16 @@ app.use(
   }),
 );
 if (process.env.NODE_ENV !== 'test') {
+  // Tight limit on auth endpoints to slow brute-force and sign-up spam
+  app.use(
+    '/api/auth',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 20,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+    }),
+  );
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,

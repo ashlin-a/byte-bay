@@ -11,6 +11,17 @@ export class CircularMoveError extends Error {
   }
 }
 
+export class ParentFolderNotFoundError extends Error {
+  status = 404;
+  constructor() {
+    super('Parent folder not found');
+  }
+}
+
+export const listFoldersQuerySchema = z.object({
+  parentFolderId: z.uuid().optional(),
+});
+
 export const createFolderSchema = z.object({
   name: z.string().min(1).max(255),
   parentFolderId: z.uuid().optional(),

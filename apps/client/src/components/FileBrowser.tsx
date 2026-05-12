@@ -39,9 +39,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
       msgs.forEach((m) => showToast(m, 'error')),
     );
 
-  const [view, setView] = useState<ViewMode>(
-    () => (localStorage.getItem('bytebay:view') as ViewMode) ?? 'grid',
-  );
+  const [view, setView] = useState<ViewMode>(() => {
+    const stored = localStorage.getItem('bytebay:view');
+    return stored === 'grid' || stored === 'list' ? stored : 'grid';
+  });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectMode, setSelectMode] = useState(false);
   const [clipboard, setClipboard] = useState<SelectableItem[] | null>(null);
@@ -56,6 +57,9 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
   } | null>(null);
   const [newFolderMode, setNewFolderMode] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
+  const [confirmTrashItems, setConfirmTrashItems] = useState<
+    SelectableItem[] | null
+  >(null);
 
   const { data: folders = [] } = useQuery<Folder[]>({
     queryKey: ['folders', folderId],
@@ -117,7 +121,12 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
   const selectedItems = allItems.filter((i) => selected.has(i.id));
 
-  const handleDelete = async (items: SelectableItem[]) => {
+  const handleDelete = (items: SelectableItem[]) => {
+    setConfirmTrashItems(items);
+  };
+
+  const executeDelete = async (items: SelectableItem[]) => {
+    setConfirmTrashItems(null);
     await Promise.all(
       items.map((item) =>
         item.kind === 'folder'
@@ -738,6 +747,48 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
         {toastEl}
       </main>
+
+      {/* Trash confirmation */}
+      {confirmTrashItems && (
+        <div
+          className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
+          onClick={() => setConfirmTrashItems(null)}
+          role="dialog"
+          aria-modal
+          aria-labelledby="trash-confirm-title"
+        >
+          <div
+            className="bg-wabi-surface border border-wabi-border rounded-2xl px-9 py-8 w-[380px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p
+              id="trash-confirm-title"
+              className="font-serif text-xl text-wabi-text mb-2"
+            >
+              Move to trash?
+            </p>
+            <p className="text-[13px] text-wabi-muted mb-7">
+              {confirmTrashItems.length === 1
+                ? `"${confirmTrashItems[0]!.name}" will be moved to trash.`
+                : `${confirmTrashItems.length} items will be moved to trash.`}
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+                onClick={() => setConfirmTrashItems(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="px-4 py-2 bg-wabi-alt text-white border-none rounded-lg text-[13px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-alt focus-visible:outline-none"
+                onClick={() => executeDelete(confirmTrashItems)}
+              >
+                Move to trash
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Context menu */}
       {ctxMenu && (

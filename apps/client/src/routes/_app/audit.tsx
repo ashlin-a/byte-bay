@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { auditApi, type AuditEvent } from '../../lib/api';
 import { TopBar } from '../../components/TopBar';
 
@@ -26,15 +26,45 @@ const actionColors: Record<string, string> = {
   rename: '#9E8A5A',
 };
 
+const PAGE_SIZE = 50;
+
 function AuditPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<ActionFilter>('all');
+  const [offset, setOffset] = useState(0);
+  const [allEvents, setAllEvents] = useState<AuditEvent[]>([]);
 
-  const { data: events = [], isLoading } = useQuery<AuditEvent[]>({
-    queryKey: ['audit-events', filter],
+  const {
+    data: page = [],
+    isLoading,
+    isFetching,
+  } = useQuery<AuditEvent[]>({
+    queryKey: ['audit-events', filter, offset],
     queryFn: () =>
-      auditApi.list(filter !== 'all' ? { action: filter } : undefined),
+      auditApi.list({
+        ...(filter !== 'all' ? { action: filter } : {}),
+        limit: String(PAGE_SIZE),
+        offset: String(offset),
+      }),
   });
+
+  useEffect(() => {
+    if (offset === 0) {
+      setAllEvents(page);
+    } else {
+      setAllEvents((prev) => [...prev, ...page]);
+    }
+  }, [page, offset]);
+
+  const hasMore = page.length === PAGE_SIZE;
+
+  const handleFilterChange = (next: ActionFilter) => {
+    setFilter(next);
+    setOffset(0);
+    setAllEvents([]);
+  };
+
+  const events = allEvents;
 
   return (
     <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
@@ -72,7 +102,7 @@ function AuditPage() {
                     : 'bg-transparent text-wabi-muted border-wabi-border hover:bg-wabi-card'
                 }
               `}
-              onClick={() => setFilter(a)}
+              onClick={() => handleFilterChange(a)}
             >
               {a.charAt(0).toUpperCase() + a.slice(1)}
             </button>
@@ -128,6 +158,18 @@ function AuditPage() {
               })}
             </tbody>
           </table>
+        )}
+
+        {hasMore && (
+          <div className="mt-5 flex justify-center">
+            <button
+              disabled={isFetching}
+              className="px-5 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+              onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
+            >
+              {isFetching ? 'Loading…' : 'Load more'}
+            </button>
+          </div>
         )}
       </main>
     </div>

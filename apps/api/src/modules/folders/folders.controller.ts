@@ -3,6 +3,7 @@ import type {
   CreateFolderInput,
   UpdateFolderInput,
 } from './folders.interfaces.js';
+import { listFoldersQuerySchema } from './folders.interfaces.js';
 import * as foldersService from './folders.service.js';
 
 export const listFolders = async (
@@ -11,10 +12,17 @@ export const listFolders = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
+    const parsed = listFoldersQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res
+        .status(400)
+        .json({ success: false, message: 'Invalid query parameters' });
+      return;
+    }
     const userId = res.locals['session'].user.id as string;
     const folders = await foldersService.listFolders(
       userId,
-      req.query.parentFolderId,
+      parsed.data.parentFolderId,
     );
     res.status(200).json({ success: true, data: folders });
   } catch (error) {
