@@ -49,5 +49,8 @@ commit.txt
 .idea
 .vscode
 
+# Claude Code — machine-specific session settings
+.claude/settings.json
+
 # Husky internal
 .husky/_

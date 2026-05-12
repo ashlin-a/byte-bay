@@ -127,16 +127,16 @@ function AuditPage() {
           <table className="w-full border-collapse" role="table">
             <thead>
               <tr>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   Timestamp
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   Action
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   File
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   User
                 </th>
               </tr>
@@ -146,10 +146,10 @@ function AuditPage() {
                 const color = actionColors[event.action] ?? '#8A8278';
                 return (
                   <tr key={event.id}>
-                    <td className="px-3 py-[11px] text-[12px] text-wabi-muted font-mono border-b border-wabi-border">
+                    <td className="px-3 py-2.75 text-[12px] text-wabi-muted font-mono border-b border-wabi-border">
                       {new Date(event.createdAt).toLocaleString('en-GB')}
                     </td>
-                    <td className="px-3 py-[11px] text-[13px] text-wabi-text border-b border-wabi-border">
+                    <td className="px-3 py-2.75 text-[13px] text-wabi-text border-b border-wabi-border">
                       <span
                         className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium"
                         style={{ background: `${color}20`, color }}
@@ -157,10 +157,10 @@ function AuditPage() {
                         {event.action}
                       </span>
                     </td>
-                    <td className="px-3 py-[11px] text-[13px] text-wabi-text border-b border-wabi-border">
+                    <td className="px-3 py-2.75 text-[13px] text-wabi-text border-b border-wabi-border">
                       {event.fileId ?? '—'}
                     </td>
-                    <td className="px-3 py-[11px] text-[13px] text-wabi-muted border-b border-wabi-border">
+                    <td className="px-3 py-2.75 text-[13px] text-wabi-muted border-b border-wabi-border">
                       {event.userId ?? '—'}
                     </td>
                   </tr>

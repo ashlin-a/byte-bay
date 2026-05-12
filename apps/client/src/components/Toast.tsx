@@ -63,7 +63,7 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
         <button
           onClick={dismiss}
           aria-label="Dismiss"
-          className="shrink-0 text-wabi-muted hover:text-wabi-text transition-colors cursor-pointer border-none bg-transparent p-0 text-[18px] leading-none mt-[-1px]"
+          className="shrink-0 text-wabi-muted hover:text-wabi-text transition-colors cursor-pointer border-none bg-transparent p-0 text-[18px] leading-none -mt-px"
         >
           ×
         </button>
@@ -110,7 +110,7 @@ export function useToast() {
 
   const toastEl =
     items.length > 0 ? (
-      <div className="fixed bottom-6 right-6 flex flex-col gap-2 z-[60] pointer-events-none">
+      <div className="fixed bottom-6 right-6 flex flex-col gap-2 z-60 pointer-events-none">
         {items.map((item) => (
           <div key={item.id} className="pointer-events-auto">
             <ToastCard item={item} onDismiss={dismiss} />

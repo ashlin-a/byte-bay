@@ -500,7 +500,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
         {...getRootProps()}
         className={`
           flex-1 overflow-y-auto px-6 py-5 relative
-          outline-2 outline-offset-[-2px] transition-all duration-200 rounded-sm
+          outline-2 -outline-offset-2 transition-all duration-200 rounded-sm
           ${isDragActive ? 'outline-dashed outline-wabi-accent' : 'outline-transparent'}
         `}
         onClick={() => setCtxMenu(null)}
@@ -706,15 +706,15 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             <thead>
               <tr>
                 {selectMode && (
-                  <th className="w-8 text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border" />
+                  <th className="w-8 text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border" />
                 )}
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   Name
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   Size
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-[0.05em] text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
                   Modified
                 </th>
               </tr>

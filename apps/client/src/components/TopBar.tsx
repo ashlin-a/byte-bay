@@ -103,7 +103,7 @@ export function TopBar() {
             <div
               ref={menuRef}
               role="menu"
-              className="absolute right-0 top-10 bg-wabi-surface border border-wabi-border rounded-xl shadow-[0_8px_32px_rgba(42,37,32,0.12)] py-1 min-w-[160px] z-50"
+              className="absolute right-0 top-10 bg-wabi-surface border border-wabi-border rounded-xl shadow-[0_8px_32px_rgba(42,37,32,0.12)] py-1 min-w-40 z-50"
             >
               {user && (
                 <div className="px-4 py-2 border-b border-wabi-border">
