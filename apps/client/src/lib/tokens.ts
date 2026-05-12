@@ -4,9 +4,9 @@ export const tokens = {
   card: '#E8E2D6',
   border: '#D4CFC4',
   text: '#2A2520',
-  muted: '#8A8278',
-  accent: '#7C8C6E',
-  alt: '#B87A5A',
+  muted: '#6B6560',
+  accent: '#5A6E4C',
+  alt: '#8F5335',
   fontSerif: "'Cormorant Garamond', Georgia, serif",
   fontSans: "'DM Sans', system-ui, sans-serif",
 } as const;

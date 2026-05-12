@@ -47,37 +47,41 @@ export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
       aria-label="Breadcrumb"
       className="flex items-center gap-1.5 text-[13px] text-wabi-muted"
     >
-      {crumbs.map((crumb, i) => {
-        const isLast = i === crumbs.length - 1;
-        return (
-          <span key={crumb.id ?? 'home'} className="flex items-center gap-1.5">
-            {i > 0 && (
-              <span className="text-wabi-border" aria-hidden>
-                /
-              </span>
-            )}
-            {isLast ? (
-              <span className="text-wabi-text">{crumb.name}</span>
-            ) : (
-              <button
-                className="text-wabi-accent hover:underline cursor-pointer border-none bg-transparent text-[13px] p-0 focus-visible:outline-none focus-visible:underline"
-                onClick={() => {
-                  if (crumb.id) {
-                    navigate({
-                      to: '/files/$folderId',
-                      params: { folderId: crumb.id },
-                    });
-                  } else {
-                    navigate({ to: '/files' });
-                  }
-                }}
-              >
-                {crumb.name}
-              </button>
-            )}
-          </span>
-        );
-      })}
+      <ol className="flex items-center gap-1.5 list-none m-0 p-0">
+        {crumbs.map((crumb, i) => {
+          const isLast = i === crumbs.length - 1;
+          return (
+            <li key={crumb.id ?? 'home'} className="flex items-center gap-1.5">
+              {i > 0 && (
+                <span className="text-wabi-border" aria-hidden>
+                  /
+                </span>
+              )}
+              {isLast ? (
+                <span className="text-wabi-text" aria-current="page">
+                  {crumb.name}
+                </span>
+              ) : (
+                <button
+                  className="text-wabi-accent hover:underline cursor-pointer border-none bg-transparent text-[13px] p-0 focus-visible:outline-none focus-visible:underline"
+                  onClick={() => {
+                    if (crumb.id) {
+                      navigate({
+                        to: '/files/$folderId',
+                        params: { folderId: crumb.id },
+                      });
+                    } else {
+                      navigate({ to: '/files' });
+                    }
+                  }}
+                >
+                  {crumb.name}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </nav>
   );
 }

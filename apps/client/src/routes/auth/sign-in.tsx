@@ -60,7 +60,10 @@ function SignInPage() {
         }}
       />
 
-      <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-11 py-12 w-[380px] shadow-[0_4px_32px_rgba(42,37,32,0.08)]">
+      <div
+        id="main-content"
+        className="bg-wabi-surface border border-wabi-border rounded-2xl px-11 py-12 w-[380px] shadow-[0_4px_32px_rgba(42,37,32,0.08)]"
+      >
         <h1 className="font-serif text-3xl text-wabi-text tracking-tight mb-1.5 font-semibold">
           ByteBay
         </h1>
@@ -69,10 +72,14 @@ function SignInPage() {
         </p>
 
         <form onSubmit={handleSubmit} noValidate>
-          <label className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]">
+          <label
+            htmlFor="signin-email"
+            className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]"
+          >
             Email
           </label>
           <input
+            id="signin-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -82,10 +89,14 @@ function SignInPage() {
             className="w-full px-3.5 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-wabi-text text-sm mb-5 outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:border-wabi-accent transition-colors"
           />
 
-          <label className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]">
+          <label
+            htmlFor="signin-password"
+            className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]"
+          >
             Password
           </label>
           <input
+            id="signin-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

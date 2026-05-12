@@ -70,7 +70,11 @@ function AuditPage() {
     <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
       <TopBar />
 
-      <main className="flex-1 px-7 py-7 overflow-y-auto">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 px-7 py-7 overflow-y-auto"
+      >
         <div className="flex justify-between items-center mb-5">
           <h1 className="font-serif text-[28px] text-wabi-text font-normal">
             Audit Log
@@ -107,6 +111,12 @@ function AuditPage() {
               {a.charAt(0).toUpperCase() + a.slice(1)}
             </button>
           ))}
+        </div>
+
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {isLoading
+            ? 'Loading events…'
+            : `Showing ${filter === 'all' ? 'all' : filter} events: ${events.length} result${events.length === 1 ? '' : 's'}`}
         </div>
 
         {isLoading ? (

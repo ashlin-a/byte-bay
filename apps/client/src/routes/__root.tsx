@@ -11,7 +11,15 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <Outlet />
+        <>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[500] focus:bg-wabi-surface focus:border focus:border-wabi-border focus:px-4 focus:py-2 focus:rounded-lg focus:text-[13px] focus:text-wabi-text focus:shadow-md focus:ring-2 focus:ring-wabi-accent focus:outline-none"
+          >
+            Skip to main content
+          </a>
+          <Outlet />
+        </>
       </QueryClientProvider>
     </ErrorBoundary>
   ),

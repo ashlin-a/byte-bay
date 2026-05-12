@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { foldersApi, filesApi, type Folder, type FileRecord } from '../lib/api';
@@ -14,6 +14,7 @@ import { useToast } from './Toast';
 import { tokens } from '../lib/tokens';
 import { formatBytes } from '../lib/constants';
 import { useUploadManager } from '../hooks/useUploadManager';
+import { useFocusTrap } from '../lib/focus-trap';
 
 type ViewMode = 'grid' | 'list';
 
@@ -27,6 +28,62 @@ interface ContextMenuState {
 
 interface FileBrowserProps {
   folderId?: string;
+}
+
+function TrashConfirmDialog({
+  items,
+  onCancel,
+  onConfirm,
+}: {
+  items: SelectableItem[];
+  onCancel: () => void;
+  onConfirm: (items: SelectableItem[]) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef);
+
+  return (
+    <div
+      className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
+      onClick={onCancel}
+      onKeyDown={(e) => e.key === 'Escape' && onCancel()}
+      role="dialog"
+      aria-modal
+      aria-labelledby="trash-confirm-title"
+    >
+      <div
+        ref={containerRef}
+        className="bg-wabi-surface border border-wabi-border rounded-2xl px-9 py-8 w-[380px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p
+          id="trash-confirm-title"
+          className="font-serif text-xl text-wabi-text mb-2"
+        >
+          Move to trash?
+        </p>
+        <p className="text-[13px] text-wabi-muted mb-7">
+          {items.length === 1
+            ? `"${items[0]!.name}" will be moved to trash.`
+            : `${items.length} items will be moved to trash.`}
+        </p>
+        <div className="flex gap-3 justify-end">
+          <button
+            className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            className="px-4 py-2 bg-wabi-alt text-white border-none rounded-lg text-[13px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-alt focus-visible:outline-none"
+            onClick={() => onConfirm(items)}
+          >
+            Move to trash
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function FileBrowser({ folderId }: FileBrowserProps) {
@@ -61,15 +118,24 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
     SelectableItem[] | null
   >(null);
 
-  const { data: folders = [] } = useQuery<Folder[]>({
+  const { data: folders = [], isLoading: foldersLoading } = useQuery<Folder[]>({
     queryKey: ['folders', folderId],
     queryFn: () => foldersApi.list(folderId),
   });
 
-  const { data: files = [] } = useQuery<FileRecord[]>({
+  const { data: files = [], isLoading: filesLoading } = useQuery<FileRecord[]>({
     queryKey: ['files', folderId],
     queryFn: () => filesApi.list(folderId),
   });
+
+  const { data: currentFolder } = useQuery<Folder>({
+    queryKey: ['folder', folderId],
+    queryFn: () => foldersApi.get(folderId!),
+    enabled: !!folderId,
+  });
+
+  const isLoading = foldersLoading || filesLoading;
+  const pageTitle = folderId ? (currentFolder?.name ?? 'Files') : 'Home';
 
   const allItems: SelectableItem[] = [
     ...folders.map((f) => ({
@@ -428,6 +494,9 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
       {/* Content area */}
       <main
+        id="main-content"
+        tabIndex={-1}
+        aria-busy={isLoading}
         {...getRootProps()}
         className={`
           flex-1 overflow-y-auto px-6 py-5 relative
@@ -436,6 +505,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
         `}
         onClick={() => setCtxMenu(null)}
       >
+        <h1 className="sr-only">{pageTitle}</h1>
         <input {...getInputProps()} />
         {isDragActive && (
           <div
@@ -450,9 +520,9 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
           <>
             {folders.length > 0 && (
               <>
-                <p className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
+                <h2 className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
                   Folders
-                </p>
+                </h2>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5 mb-6">
                   {folders.map((folder) => (
                     <div
@@ -528,9 +598,9 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
             {files.length > 0 && (
               <>
-                <p className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
+                <h2 className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
                   Files
-                </p>
+                </h2>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5">
                   {files.map((file) => {
                     const iconType = mimeToIconType(file.mimeType);
@@ -750,44 +820,11 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
       {/* Trash confirmation */}
       {confirmTrashItems && (
-        <div
-          className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
-          onClick={() => setConfirmTrashItems(null)}
-          role="dialog"
-          aria-modal
-          aria-labelledby="trash-confirm-title"
-        >
-          <div
-            className="bg-wabi-surface border border-wabi-border rounded-2xl px-9 py-8 w-[380px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p
-              id="trash-confirm-title"
-              className="font-serif text-xl text-wabi-text mb-2"
-            >
-              Move to trash?
-            </p>
-            <p className="text-[13px] text-wabi-muted mb-7">
-              {confirmTrashItems.length === 1
-                ? `"${confirmTrashItems[0]!.name}" will be moved to trash.`
-                : `${confirmTrashItems.length} items will be moved to trash.`}
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
-                onClick={() => setConfirmTrashItems(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-4 py-2 bg-wabi-alt text-white border-none rounded-lg text-[13px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-alt focus-visible:outline-none"
-                onClick={() => executeDelete(confirmTrashItems)}
-              >
-                Move to trash
-              </button>
-            </div>
-          </div>
-        </div>
+        <TrashConfirmDialog
+          items={confirmTrashItems}
+          onCancel={() => setConfirmTrashItems(null)}
+          onConfirm={executeDelete}
+        />
       )}
 
       {/* Context menu */}

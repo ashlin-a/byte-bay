@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { foldersApi, filesApi, type Folder } from '../lib/api';
 import { FileIcon } from './FileIcon';
+import { useFocusTrap } from '../lib/focus-trap';
 
 interface MoveModalProps {
   items: Array<{ id: string; name: string; kind: 'file' | 'folder' }>;
@@ -16,6 +18,8 @@ export function MoveModal({
   onSuccess,
 }: MoveModalProps) {
   const queryClient = useQueryClient();
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef);
 
   const { data: folders = [] } = useQuery<Folder[]>({
     queryKey: ['folders', undefined],
@@ -96,11 +100,13 @@ export function MoveModal({
     <div
       className="fixed inset-0 bg-wabi-text/50 flex items-center justify-center z-[400]"
       onClick={onClose}
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
       role="dialog"
       aria-modal
       aria-label="Move items"
     >
       <div
+        ref={containerRef}
         className="bg-wabi-surface border border-wabi-border rounded-2xl p-8 w-[340px] shadow-[0_16px_48px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >

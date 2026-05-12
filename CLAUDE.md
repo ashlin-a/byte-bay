@@ -71,7 +71,8 @@ Every feature module under `apps/api/src/modules/[feature]/` needs exactly these
 - Services must never import or reference Express `Request` or `Response`.
 - No `ts-node`, `nodemon`, or `tsc` for dev — use `bun --hot`.
 - `[feature].interfaces.ts` owns all Zod schemas and inferred input types for that module. Use `ZodType` (not deprecated `ZodSchema`) and `z.email()` top-level (not `z.string().email()`).
-- Module-specific error classes (e.g. `GoneError`, `NotFoundError`, `ConflictError`) belong in `[feature].interfaces.ts`, not `[feature].service.ts`. Services import and re-export them so callers skip hunting where they live.
+- Module-specific error classes (e.g. `CircularMoveError`, `FinalizeS3MissingError`) belong in `[feature].interfaces.ts`. Generic HTTP errors (`NotFoundError`, `GoneError`, `ConflictError`) live in `utils/errors.ts` and are re-exported from the module's interfaces. Never use `Object.assign(new Error(), { status })` — use typed classes.
+- Controllers must obtain the session user ID via `getSession(res)` from `utils/session.ts`, never inline `res.locals['session'].user.id as string`.
 
 Global API layout:
 
@@ -82,10 +83,12 @@ apps/api/src/
     auth.ts     — Better Auth instance (betterAuth + drizzleAdapter)
     s3.ts       — S3Client + S3_BUCKET export
   middlewares/  — auth, error handler, validate (Zod), etc.
-  utils/        — pure helper functions
+  utils/
+    errors.ts   — HttpError base + NotFoundError, GoneError, ConflictError
+    session.ts  — getSession(res) helper for controllers
   modules/      — one subdirectory per domain feature
   app.ts        — Express app setup + route mounting
-  server.ts     — entry point (app.listen)
+  server.ts     — entry point (app.listen); Zod env validation at startup
 ```
 
 ## Authentication
@@ -114,6 +117,7 @@ router.post(
 **Drizzle adapter** requires explicit schema: `drizzleAdapter(db, { provider: 'pg', schema: { user, session, account, verification } })` — omitting `schema` causes "model not found" at runtime.
 
 - **Server config:** `apps/api/src/config/auth.ts`
+- **IP address:** `advanced.ipAddress.ipAddressHeaders: ['x-forwarded-for', 'x-real-ip']` — required so Better Auth's own rate limiter can read the client IP forwarded by nginx. Without it, Better Auth logs a warning and skips its rate limiting.
 - **React client:** `apps/client/src/lib/auth-client.ts` — import `{ signIn, signUp, signOut, useSession }` from here. `baseURL: window.location.origin` — works with both Vite dev proxy (`:5173→:3000`) and Docker nginx proxy (`:80→api:3000`). No `VITE_API_URL` needed.
 - **Vite proxy:** `/api/*` → `http://localhost:3000` (configured in `vite.config.ts`)
 - **Better Auth tables** (`user`, `session`, `account`, `verification`) — schema in `src/modules/auth/auth.schema.ts`
@@ -291,17 +295,20 @@ apps/client/src/
     _app/trash.tsx    — trashed items list
     _app/audit.tsx    — audit events table with action filter pills
     share/$token.tsx  — public share page (no auth required)
+  lib/
+    focus-trap.ts  — useFocusTrap(containerRef) hook: traps Tab within modal, restores focus on unmount
   components/
-    FileBrowser.tsx   — main file manager (grid/list, drag-drop, context menu, selection)
-    FileIcon.tsx      — SVG icons by file type; also exports mimeToIconType()
+    FileBrowser.tsx   — main file manager (grid/list, drag-drop, context menu, selection, trash confirm dialog)
+    FileIcon.tsx      — SVG icons by file type; exports mimeToIconType(); accepts optional aria-label prop
     ActionBar.tsx     — selection toolbar (copy/move/delete/rename)
-    TopBar.tsx        — brand + search + avatar/sign-out
+    TopBar.tsx        — brand + avatar/sign-out (no search input — no backing API)
     BreadcrumbNav.tsx — clickable folder path via getFolder queries
     ContextMenu.tsx   — right-click portal menu
     MoveModal.tsx     — move-to-folder dialog
-    ShareModal.tsx    — create/revoke shared links
+    ShareModal.tsx    — create/revoke shared links; uses useFocusTrap for keyboard accessibility
     UploadProgress.tsx — per-file progress toasts (bottom-right)
-    Toast.tsx         — stacking toast cards (fixed bottom-right); exports useToast() hook: showToast(msg, type?, duration?) where type is 'info' | 'success' | 'error' (default 'info', duration 3500ms). Each card has a left accent stripe + shrinking progress bar. Errors use wabi-alt (terracotta), others wabi-accent (sage).
+    ErrorBoundary.tsx — class component catches unhandled errors; Wabi-Sabi error screen + reload; wraps app root
+    Toast.tsx         — stacking toast cards (fixed bottom-right); exports useToast() hook: showToast(msg, type?, duration?) where type is 'info' | 'success' | 'error'. Default durations: error=5000ms, success=2500ms, info=3500ms. Each card has a left accent stripe + shrinking progress bar. Errors use wabi-alt (terracotta), others wabi-accent (sage).
 ```
 
 ### Route Tree Generation

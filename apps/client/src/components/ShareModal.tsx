@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { sharedLinksApi, type SharedLink } from '../lib/api';
+import { useFocusTrap } from '../lib/focus-trap';
 
 interface ShareModalProps {
   fileId: string;
@@ -22,6 +23,8 @@ export function ShareModal({
   const [newLink, setNewLink] = useState<SharedLink | null>(null);
   const [copied, setCopied] = useState(false);
   const [links, setLinks] = useState<SharedLink[]>(existingLinks);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -73,11 +76,13 @@ export function ShareModal({
     <div
       className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
       onClick={onClose}
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
       role="dialog"
       aria-modal
       aria-labelledby="share-title"
     >
       <div
+        ref={containerRef}
         className="bg-wabi-surface border border-wabi-border rounded-2xl px-10 py-9 w-[480px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -189,6 +194,9 @@ export function ShareModal({
             >
               {copied ? 'Copied!' : 'Copy'}
             </button>
+            <span className="sr-only" aria-live="polite">
+              {copied ? 'Link copied to clipboard' : ''}
+            </span>
           </div>
         )}
 

@@ -31,13 +31,15 @@ byte-bay/
 ├── apps/
 │   ├── api/        — Express 5 backend (:3000)
 │   │   └── src/
-│   │       ├── config/      — DB + auth config
+│   │       ├── config/      — DB, auth, S3 config
 │   │       ├── middlewares/
 │   │       ├── utils/
+│   │       │   ├── errors.ts   — HttpError base + NotFoundError, GoneError, ConflictError
+│   │       │   └── session.ts  — getSession(res) helper for controllers
 │   │       └── modules/     — feature modules (auth, users, files, folders, …)
 │   └── client/     — React 19 + Vite frontend (:5173)
 │       └── src/
-│           ├── lib/         — auth client, API helpers, TanStack Query client, design tokens
+│           ├── lib/         — auth client, API helpers, TanStack Query client, tokens, focus-trap
 │           ├── routes/      — file-based TanStack Router routes
 │           └── components/  — reusable UI components (Wabi-Sabi themed)
 └── packages/
@@ -167,6 +169,11 @@ The API follows a **Feature-Based (Domain-Driven) architecture**. Every module u
 | `[feature].service.ts`    | Business logic + DB queries          |
 
 Scaffolded modules: `auth`, `users`, `folders`, `files`, `file-versions`, `shared-links`, `audit-events`.
+
+**Shared utilities** in `src/utils/`:
+
+- `errors.ts` — `HttpError` base class + generic `NotFoundError`, `GoneError`, `ConflictError`
+- `session.ts` — `getSession(res)` helper; use in controllers instead of inline `res.locals` cast
 
 ### Validation
 

@@ -21,6 +21,10 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, []);
+
+  useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         onClose();
@@ -49,6 +53,36 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
       className="fixed bg-wabi-surface border border-wabi-border rounded-[10px] shadow-[0_8px_32px_rgba(42,37,32,0.14)] py-1 z-[200] min-w-[176px]"
       style={{ top: adjustedY, left: adjustedX }}
       onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        const menuItems = ref.current
+          ? Array.from(
+              ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+            )
+          : [];
+        if (menuItems.length === 0) return;
+        const idx = menuItems.indexOf(document.activeElement as HTMLElement);
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            menuItems[(idx + 1) % menuItems.length]?.focus();
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            menuItems[(idx - 1 + menuItems.length) % menuItems.length]?.focus();
+            break;
+          case 'Home':
+            e.preventDefault();
+            menuItems[0]?.focus();
+            break;
+          case 'End':
+            e.preventDefault();
+            menuItems[menuItems.length - 1]?.focus();
+            break;
+          case 'Tab':
+            onClose();
+            break;
+        }
+      }}
     >
       {items.map((item, i) => {
         if (item.divider) {

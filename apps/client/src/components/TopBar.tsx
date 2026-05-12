@@ -1,13 +1,49 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { signOut, useSession } from '../lib/auth-client';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 export function TopBar() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const avatarButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        avatarButtonRef.current?.focus();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const menuItems = menuRef.current
+          ? Array.from(
+              menuRef.current.querySelectorAll<HTMLElement>(
+                '[role="menuitem"]',
+              ),
+            )
+          : [];
+        if (menuItems.length === 0) return;
+        const idx = menuItems.indexOf(document.activeElement as HTMLElement);
+        if (e.key === 'ArrowDown') {
+          menuItems[(idx + 1) % menuItems.length]?.focus();
+        } else {
+          menuItems[(idx - 1 + menuItems.length) % menuItems.length]?.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
 
   const user = session?.user;
   const initials = user?.name
@@ -53,6 +89,7 @@ export function TopBar() {
         {/* Avatar + dropdown */}
         <div className="relative">
           <button
+            ref={avatarButtonRef}
             className="w-8 h-8 rounded-full bg-wabi-accent flex items-center justify-center text-white text-[13px] font-semibold cursor-pointer border-none shrink-0 focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:ring-offset-2 focus-visible:outline-none"
             onClick={() => setMenuOpen((p) => !p)}
             aria-label={`User menu for ${user?.name ?? 'user'}`}
@@ -64,6 +101,7 @@ export function TopBar() {
 
           {menuOpen && (
             <div
+              ref={menuRef}
               role="menu"
               className="absolute right-0 top-10 bg-wabi-surface border border-wabi-border rounded-xl shadow-[0_8px_32px_rgba(42,37,32,0.12)] py-1 min-w-[160px] z-50"
             >

@@ -35,7 +35,11 @@ function TrashPage() {
     <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
       <TopBar />
 
-      <main className="flex-1 px-7 py-7 overflow-y-auto">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 px-7 py-7 overflow-y-auto"
+      >
         <div className="flex justify-between items-start mb-6">
           <div>
             <h1 className="font-serif text-[28px] text-wabi-text font-normal mb-1.5">

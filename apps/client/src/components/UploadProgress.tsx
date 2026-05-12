@@ -23,8 +23,14 @@ export function UploadProgress({ items }: UploadProgressProps) {
           key={item.id}
           className="bg-wabi-surface border border-wabi-border rounded-[10px] px-4 py-3.5 shadow-[0_4px_20px_rgba(42,37,32,0.10)]"
           role="status"
-          aria-label={`Uploading ${item.name}: ${item.progress}%`}
         >
+          <span className="sr-only">
+            {item.done
+              ? `${item.name}: upload complete`
+              : item.error
+                ? `${item.name}: upload failed`
+                : `Uploading ${item.name}: ${item.progress}%`}
+          </span>
           <div className="flex justify-between items-center mb-2">
             <span className="text-[13px] text-wabi-text font-medium truncate flex-1 mr-2">
               {item.name}

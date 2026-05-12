@@ -20,6 +20,11 @@ const authConfig = {
   trustedOrigins: process.env.CORS_ORIGIN?.split(',') ?? [
     'http://localhost:5173',
   ],
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['x-forwarded-for', 'x-real-ip'],
+    },
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
