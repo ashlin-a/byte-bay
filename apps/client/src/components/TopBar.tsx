@@ -62,9 +62,9 @@ export function TopBar() {
   };
 
   return (
-    <header className="flex items-center gap-4 px-7 h-14 border-b border-wabi-border bg-wabi-surface shrink-0">
+    <header className="border-wabi-border bg-wabi-surface flex h-14 shrink-0 items-center gap-4 border-b px-7">
       <button
-        className="font-serif text-[22px] text-wabi-text font-semibold tracking-tight border-none bg-transparent cursor-pointer p-0 shrink-0 focus-visible:outline-none focus-visible:underline"
+        className="text-wabi-text shrink-0 cursor-pointer border-none bg-transparent p-0 font-serif text-[22px] font-semibold tracking-tight focus-visible:underline focus-visible:outline-none"
         onClick={() => navigate({ to: '/files' })}
         aria-label="ByteBay home"
       >
@@ -74,13 +74,13 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-2">
         {/* Nav links */}
         <button
-          className="text-[13px] text-wabi-muted hover:text-wabi-text border-none bg-transparent cursor-pointer px-2 py-1 rounded focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+          className="text-wabi-muted hover:text-wabi-text focus-visible:ring-wabi-accent cursor-pointer rounded border-none bg-transparent px-2 py-1 text-[13px] focus-visible:outline-none focus-visible:ring-2"
           onClick={() => navigate({ to: '/audit' })}
         >
           Audit
         </button>
         <button
-          className="text-[13px] text-wabi-muted hover:text-wabi-text border-none bg-transparent cursor-pointer px-2 py-1 rounded focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+          className="text-wabi-muted hover:text-wabi-text focus-visible:ring-wabi-accent cursor-pointer rounded border-none bg-transparent px-2 py-1 text-[13px] focus-visible:outline-none focus-visible:ring-2"
           onClick={() => navigate({ to: '/trash' })}
         >
           Trash
@@ -90,7 +90,7 @@ export function TopBar() {
         <div className="relative">
           <button
             ref={avatarButtonRef}
-            className="w-8 h-8 rounded-full bg-wabi-accent flex items-center justify-center text-white text-[13px] font-semibold cursor-pointer border-none shrink-0 focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="bg-wabi-accent focus-visible:ring-wabi-accent flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-none text-[13px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             onClick={() => setMenuOpen((p) => !p)}
             aria-label={`User menu for ${user?.name ?? 'user'}`}
             aria-expanded={menuOpen}
@@ -103,21 +103,21 @@ export function TopBar() {
             <div
               ref={menuRef}
               role="menu"
-              className="absolute right-0 top-10 bg-wabi-surface border border-wabi-border rounded-xl shadow-[0_8px_32px_rgba(42,37,32,0.12)] py-1 min-w-40 z-50"
+              className="bg-wabi-surface border-wabi-border absolute right-0 top-10 z-50 min-w-40 rounded-xl border py-1 shadow-[0_8px_32px_rgba(42,37,32,0.12)]"
             >
               {user && (
-                <div className="px-4 py-2 border-b border-wabi-border">
-                  <p className="text-[13px] text-wabi-text font-medium truncate">
+                <div className="border-wabi-border border-b px-4 py-2">
+                  <p className="text-wabi-text truncate text-[13px] font-medium">
                     {user.name}
                   </p>
-                  <p className="text-[11px] text-wabi-muted truncate">
+                  <p className="text-wabi-muted truncate text-[11px]">
                     {user.email}
                   </p>
                 </div>
               )}
               <button
                 role="menuitem"
-                className="w-full text-left px-4 py-2.5 text-[13px] text-wabi-alt border-none bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:bg-wabi-card focus-visible:outline-none"
+                className="text-wabi-alt hover:bg-wabi-card focus-visible:bg-wabi-card w-full cursor-pointer border-none bg-transparent px-4 py-2.5 text-left text-[13px] transition-colors focus-visible:outline-none"
                 onClick={handleSignOut}
               >
                 Sign out

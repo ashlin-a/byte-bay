@@ -40,9 +40,9 @@ function SignUpPage() {
   };
 
   return (
-    <div className="w-full h-full bg-wabi-bg flex items-center justify-center font-sans relative overflow-hidden">
+    <div className="bg-wabi-bg relative flex h-full w-full items-center justify-center overflow-hidden font-sans">
       <div
-        className="absolute pointer-events-none"
+        className="pointer-events-none absolute"
         style={{
           width: 420,
           height: 420,
@@ -54,7 +54,7 @@ function SignUpPage() {
         }}
       />
       <div
-        className="absolute pointer-events-none"
+        className="pointer-events-none absolute"
         style={{
           width: 300,
           height: 300,
@@ -68,19 +68,19 @@ function SignUpPage() {
 
       <div
         id="main-content"
-        className="bg-wabi-surface border border-wabi-border rounded-2xl px-11 py-12 w-95 shadow-[0_4px_32px_rgba(42,37,32,0.08)]"
+        className="bg-wabi-surface border-wabi-border w-95 rounded-2xl border px-11 py-12 shadow-[0_4px_32px_rgba(42,37,32,0.08)]"
       >
-        <h1 className="font-serif text-3xl text-wabi-text tracking-tight mb-1.5 font-semibold">
+        <h1 className="text-wabi-text mb-1.5 font-serif text-3xl font-semibold tracking-tight">
           ByteBay
         </h1>
-        <p className="text-[13px] text-wabi-muted mb-9 font-sans">
+        <p className="text-wabi-muted mb-9 font-sans text-[13px]">
           Your calm corner of the cloud
         </p>
 
         <form onSubmit={handleSubmit} noValidate>
           <label
             htmlFor="signup-name"
-            className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]"
+            className="text-wabi-muted mb-1.5 block text-[11px] uppercase tracking-[0.04em]"
           >
             Name
           </label>
@@ -92,12 +92,12 @@ function SignUpPage() {
             placeholder="Your name"
             required
             autoComplete="name"
-            className="w-full px-3.5 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-wabi-text text-sm mb-5 outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:border-wabi-accent transition-colors"
+            className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent focus-visible:border-wabi-accent mb-5 w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition-colors focus-visible:ring-2"
           />
 
           <label
             htmlFor="signup-email"
-            className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]"
+            className="text-wabi-muted mb-1.5 block text-[11px] uppercase tracking-[0.04em]"
           >
             Email
           </label>
@@ -109,12 +109,12 @@ function SignUpPage() {
             placeholder="you@example.com"
             required
             autoComplete="email"
-            className="w-full px-3.5 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-wabi-text text-sm mb-5 outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:border-wabi-accent transition-colors"
+            className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent focus-visible:border-wabi-accent mb-5 w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition-colors focus-visible:ring-2"
           />
 
           <label
             htmlFor="signup-password"
-            className="block text-[11px] text-wabi-muted mb-1.5 uppercase tracking-[0.04em]"
+            className="text-wabi-muted mb-1.5 block text-[11px] uppercase tracking-[0.04em]"
           >
             Password
           </label>
@@ -126,11 +126,11 @@ function SignUpPage() {
             placeholder="••••••••"
             required
             autoComplete="new-password"
-            className="w-full px-3.5 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-wabi-text text-sm mb-5 outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:border-wabi-accent transition-colors"
+            className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent focus-visible:border-wabi-accent mb-5 w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition-colors focus-visible:ring-2"
           />
 
           {error && (
-            <p className="text-[12px] text-wabi-alt mb-3" role="alert">
+            <p className="text-wabi-alt mb-3 text-[12px]" role="alert">
               {error}
             </p>
           )}
@@ -138,17 +138,17 @@ function SignUpPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-wabi-text text-wabi-bg border-none rounded-lg text-sm font-medium cursor-pointer mt-1 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="bg-wabi-text text-wabi-bg focus-visible:ring-wabi-accent mt-1 w-full cursor-pointer rounded-lg border-none py-3 text-sm font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 
-        <p className="text-center mt-6 text-[13px] text-wabi-muted">
+        <p className="text-wabi-muted mt-6 text-center text-[13px]">
           Have an account?{' '}
           <a
             href="/auth/sign-in"
-            className="text-wabi-accent underline cursor-pointer"
+            className="text-wabi-accent cursor-pointer underline"
             onClick={(e) => {
               e.preventDefault();
               navigate({ to: '/auth/sign-in' });

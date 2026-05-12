@@ -22,16 +22,16 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <div className="w-full h-full bg-wabi-bg font-sans flex items-center justify-center">
-          <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-10 py-9 max-w-md text-center shadow-[0_4px_32px_rgba(42,37,32,0.08)]">
-            <p className="font-serif text-2xl text-wabi-text mb-3">
+        <div className="bg-wabi-bg flex h-full w-full items-center justify-center font-sans">
+          <div className="bg-wabi-surface border-wabi-border max-w-md rounded-2xl border px-10 py-9 text-center shadow-[0_4px_32px_rgba(42,37,32,0.08)]">
+            <p className="text-wabi-text mb-3 font-serif text-2xl">
               Something went wrong
             </p>
-            <p className="text-[13px] text-wabi-muted mb-6">
+            <p className="text-wabi-muted mb-6 text-[13px]">
               {this.state.error.message}
             </p>
             <button
-              className="px-5 py-2 bg-wabi-text text-wabi-bg border-none rounded-lg text-[13px] cursor-pointer hover:opacity-90 transition-opacity"
+              className="bg-wabi-text text-wabi-bg cursor-pointer rounded-lg border-none px-5 py-2 text-[13px] transition-opacity hover:opacity-90"
               onClick={() => window.location.reload()}
             >
               Reload page

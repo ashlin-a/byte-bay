@@ -32,27 +32,27 @@ function TrashPage() {
   const total = trashedFolders.length + trashedFiles.length;
 
   return (
-    <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
+    <div className="bg-wabi-bg flex h-full w-full flex-col overflow-hidden font-sans">
       <TopBar />
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 px-7 py-7 overflow-y-auto"
+        className="flex-1 overflow-y-auto px-7 py-7"
       >
-        <div className="flex justify-between items-start mb-6">
+        <div className="mb-6 flex items-start justify-between">
           <div>
-            <h1 className="font-serif text-[28px] text-wabi-text font-normal mb-1.5">
+            <h1 className="text-wabi-text mb-1.5 font-serif text-[28px] font-normal">
               Trash
             </h1>
-            <p className="text-[13px] text-wabi-muted">
+            <p className="text-wabi-muted text-[13px]">
               {total > 0
                 ? `${total} item${total > 1 ? 's' : ''} in trash`
                 : 'Trash is empty'}
             </p>
           </div>
           <button
-            className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent cursor-pointer rounded-lg border bg-transparent px-4 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
             onClick={() => navigate({ to: '/files' })}
           >
             ← Back to files
@@ -60,7 +60,7 @@ function TrashPage() {
         </div>
 
         {total === 0 ? (
-          <div className="flex flex-col items-center justify-center h-[300px] text-center">
+          <div className="flex h-[300px] flex-col items-center justify-center text-center">
             <svg
               width="48"
               height="48"
@@ -76,32 +76,32 @@ function TrashPage() {
               <path d="M10 11v6" />
               <path d="M14 11v6" />
             </svg>
-            <p className="font-serif text-xl text-wabi-muted">Trash is empty</p>
+            <p className="text-wabi-muted font-serif text-xl">Trash is empty</p>
           </div>
         ) : (
           <div>
             {trashedFolders.map((folder) => (
               <div
                 key={folder.id}
-                className="flex items-center gap-3.5 py-3.5 border-b border-wabi-border"
+                className="border-wabi-border flex items-center gap-3.5 border-b py-3.5"
               >
                 <FileIcon type="folder" size={28} />
                 <div className="flex-1">
-                  <p className="text-[14px] text-wabi-text">{folder.name}</p>
-                  <p className="text-[12px] text-wabi-muted mt-0.5">
+                  <p className="text-wabi-text text-[14px]">{folder.name}</p>
+                  <p className="text-wabi-muted mt-0.5 text-[12px]">
                     Folder · Deleted{' '}
                     {new Date(folder.updatedAt).toLocaleDateString('en-GB')}
                   </p>
                 </div>
                 <div className="text-right">
                   <button
-                    className="px-3.5 py-1.5 border border-wabi-border rounded-md text-[12px] text-wabi-muted bg-transparent opacity-60 cursor-not-allowed font-sans"
+                    className="border-wabi-border text-wabi-muted cursor-not-allowed rounded-md border bg-transparent px-3.5 py-1.5 font-sans text-[12px] opacity-60"
                     disabled
                     title="Restore coming soon"
                   >
                     Restore
                   </button>
-                  <p className="text-[10px] text-wabi-muted mt-1">
+                  <p className="text-wabi-muted mt-1 text-[10px]">
                     coming soon
                   </p>
                 </div>
@@ -111,25 +111,25 @@ function TrashPage() {
             {trashedFiles.map((file) => (
               <div
                 key={file.id}
-                className="flex items-center gap-3.5 py-3.5 border-b border-wabi-border"
+                className="border-wabi-border flex items-center gap-3.5 border-b py-3.5"
               >
                 <FileIcon type={mimeToIconType(file.mimeType)} size={28} />
                 <div className="flex-1">
-                  <p className="text-[14px] text-wabi-text">{file.name}</p>
-                  <p className="text-[12px] text-wabi-muted mt-0.5">
+                  <p className="text-wabi-text text-[14px]">{file.name}</p>
+                  <p className="text-wabi-muted mt-0.5 text-[12px]">
                     {file.mimeType ?? 'File'} · Deleted{' '}
                     {new Date(file.updatedAt).toLocaleDateString('en-GB')}
                   </p>
                 </div>
                 <div className="text-right">
                   <button
-                    className="px-3.5 py-1.5 border border-wabi-border rounded-md text-[12px] text-wabi-muted bg-transparent opacity-60 cursor-not-allowed font-sans"
+                    className="border-wabi-border text-wabi-muted cursor-not-allowed rounded-md border bg-transparent px-3.5 py-1.5 font-sans text-[12px] opacity-60"
                     disabled
                     title="Restore coming soon"
                   >
                     Restore
                   </button>
-                  <p className="text-[10px] text-wabi-muted mt-1">
+                  <p className="text-wabi-muted mt-1 text-[10px]">
                     coming soon
                   </p>
                 </div>

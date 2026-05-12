@@ -196,14 +196,14 @@ export function ActionBar({
     <div
       role="toolbar"
       aria-label="File actions"
-      className="flex items-center gap-0.5 px-5 py-1.5 border-b border-wabi-border bg-wabi-surface shrink-0"
+      className="border-wabi-border bg-wabi-surface flex shrink-0 items-center gap-0.5 border-b px-5 py-1.5"
     >
       {actions.map((action, i) => {
         if ('divider' in action) {
           return (
             <div
               key={i}
-              className="w-px h-4.5 bg-wabi-border mx-1 shrink-0"
+              className="h-4.5 bg-wabi-border mx-1 w-px shrink-0"
               aria-hidden
             />
           );
@@ -214,23 +214,17 @@ export function ActionBar({
             key={action.id}
             disabled={isDisabled}
             aria-pressed={action.active}
-            className={`
-              flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border-none text-[12px] font-sans
-              cursor-pointer transition-colors duration-150
-              disabled:pointer-events-none
-              focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none
-              ${
-                action.active
-                  ? 'bg-wabi-accent/20 text-wabi-accent'
-                  : action.danger
-                    ? isDisabled
-                      ? 'text-wabi-border bg-transparent'
-                      : 'text-wabi-alt hover:bg-wabi-alt/10 bg-transparent'
-                    : isDisabled
-                      ? 'text-wabi-border bg-transparent'
-                      : 'text-wabi-muted hover:bg-wabi-card bg-transparent'
-              }
-            `}
+            className={`focus-visible:ring-wabi-accent flex cursor-pointer items-center gap-1.5 rounded-md border-none px-2.5 py-1.5 font-sans text-[12px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 disabled:pointer-events-none ${
+              action.active
+                ? 'bg-wabi-accent/20 text-wabi-accent'
+                : action.danger
+                  ? isDisabled
+                    ? 'text-wabi-border bg-transparent'
+                    : 'text-wabi-alt hover:bg-wabi-alt/10 bg-transparent'
+                  : isDisabled
+                    ? 'text-wabi-border bg-transparent'
+                    : 'text-wabi-muted hover:bg-wabi-card bg-transparent'
+            } `}
             onClick={action.onClick}
             title={action.label}
           >
@@ -242,7 +236,7 @@ export function ActionBar({
 
       {hasSelection && (
         <span
-          className="ml-auto text-[11px] text-wabi-muted"
+          className="text-wabi-muted ml-auto text-[11px]"
           aria-live="polite"
         >
           {selectionCount} selected

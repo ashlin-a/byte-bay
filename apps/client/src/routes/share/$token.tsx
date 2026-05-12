@@ -36,19 +36,19 @@ function PublicSharePage() {
   };
 
   return (
-    <div className="w-full h-full bg-wabi-bg font-sans flex flex-col">
+    <div className="bg-wabi-bg flex h-full w-full flex-col font-sans">
       {/* Header */}
-      <header className="px-10 py-5 border-b border-wabi-border bg-wabi-surface">
-        <span className="font-serif text-[20px] text-wabi-text font-semibold">
+      <header className="border-wabi-border bg-wabi-surface border-b px-10 py-5">
+        <span className="text-wabi-text font-serif text-[20px] font-semibold">
           ByteBay
         </span>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-8">
-        {isLoading && <p className="text-[14px] text-wabi-muted">Loading…</p>}
+      <main className="flex flex-1 items-center justify-center p-8">
+        {isLoading && <p className="text-wabi-muted text-[14px]">Loading…</p>}
 
         {isError && (
-          <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-14 py-12 text-center max-w-[380px] shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
+          <div className="bg-wabi-surface border-wabi-border max-w-[380px] rounded-2xl border px-14 py-12 text-center shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
             <svg
               width="48"
               height="48"
@@ -63,10 +63,10 @@ function PublicSharePage() {
               <line x1="12" y1="8" x2="12" y2="12" />
               <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
-            <h1 className="font-serif text-[22px] text-wabi-text mb-2">
+            <h1 className="text-wabi-text mb-2 font-serif text-[22px]">
               Link unavailable
             </h1>
-            <p className="text-[13px] text-wabi-muted">
+            <p className="text-wabi-muted text-[13px]">
               {(error as Error)?.message?.includes('410')
                 ? 'This link has expired or been revoked.'
                 : 'This shared link could not be found.'}
@@ -75,18 +75,18 @@ function PublicSharePage() {
         )}
 
         {data && (
-          <div className="bg-wabi-surface border border-wabi-border rounded-2xl px-14 py-12 text-center shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
+          <div className="bg-wabi-surface border-wabi-border rounded-2xl border px-14 py-12 text-center shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
             <FileIcon type={mimeToIconType(data.file.mimeType)} size={56} />
-            <h1 className="font-serif text-[26px] text-wabi-text mt-5 mb-1.5">
+            <h1 className="text-wabi-text mb-1.5 mt-5 font-serif text-[26px]">
               {data.file.name}
             </h1>
-            <p className="text-[13px] text-wabi-muted mb-8">
+            <p className="text-wabi-muted mb-8 text-[13px]">
               {formatBytes(data.file.sizeBytes)}
               {data.file.mimeType ? ` · ${data.file.mimeType}` : ''}
             </p>
             <button
               onClick={handleDownload}
-              className="px-8 py-3 bg-wabi-text text-wabi-bg border-none rounded-lg text-[14px] font-medium cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+              className="bg-wabi-text text-wabi-bg focus-visible:ring-wabi-accent cursor-pointer rounded-lg border-none px-8 py-3 text-[14px] font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2"
             >
               Download file
             </button>

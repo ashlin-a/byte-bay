@@ -50,7 +50,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
       ref={ref}
       role="menu"
       aria-label="Context menu"
-      className="fixed bg-wabi-surface border border-wabi-border rounded-[10px] shadow-[0_8px_32px_rgba(42,37,32,0.14)] py-1 z-[200] min-w-44"
+      className="bg-wabi-surface border-wabi-border z-200 fixed min-w-44 rounded-[10px] border py-1 shadow-[0_8px_32px_rgba(42,37,32,0.14)]"
       style={{ top: adjustedY, left: adjustedX }}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -89,7 +89,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
           return (
             <div
               key={i}
-              className="border-t border-wabi-border my-1"
+              className="border-wabi-border my-1 border-t"
               aria-hidden
             />
           );
@@ -98,12 +98,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
           <button
             key={i}
             role="menuitem"
-            className={`
-              w-full flex items-center gap-2.5 px-4 py-2.25 text-[13px] font-sans
-              text-left cursor-pointer border-none bg-transparent
-              hover:bg-wabi-card transition-colors focus-visible:bg-wabi-card focus-visible:outline-none
-              ${item.danger ? 'text-wabi-alt' : 'text-wabi-text'}
-            `}
+            className={`py-2.25 hover:bg-wabi-card focus-visible:bg-wabi-card flex w-full cursor-pointer items-center gap-2.5 border-none bg-transparent px-4 text-left font-sans text-[13px] transition-colors focus-visible:outline-none ${item.danger ? 'text-wabi-alt' : 'text-wabi-text'} `}
             style={item.danger ? { color: tokens.alt } : undefined}
             onClick={() => {
               item.onClick();

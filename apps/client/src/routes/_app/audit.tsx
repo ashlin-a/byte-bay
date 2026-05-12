@@ -67,20 +67,20 @@ function AuditPage() {
   const events = allEvents;
 
   return (
-    <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
+    <div className="bg-wabi-bg flex h-full w-full flex-col overflow-hidden font-sans">
       <TopBar />
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 px-7 py-7 overflow-y-auto"
+        className="flex-1 overflow-y-auto px-7 py-7"
       >
-        <div className="flex justify-between items-center mb-5">
-          <h1 className="font-serif text-[28px] text-wabi-text font-normal">
+        <div className="mb-5 flex items-center justify-between">
+          <h1 className="text-wabi-text font-serif text-[28px] font-normal">
             Audit Log
           </h1>
           <button
-            className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent cursor-pointer rounded-lg border bg-transparent px-4 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
             onClick={() => navigate({ to: '/files' })}
           >
             ← Back to files
@@ -89,7 +89,7 @@ function AuditPage() {
 
         {/* Filter pills */}
         <div
-          className="flex gap-2 mb-5 flex-wrap"
+          className="mb-5 flex flex-wrap gap-2"
           role="group"
           aria-label="Filter by action"
         >
@@ -97,15 +97,11 @@ function AuditPage() {
             <button
               key={a}
               aria-pressed={filter === a}
-              className={`
-                px-3.5 py-1.5 rounded-full border text-[12px] font-sans cursor-pointer transition-colors
-                focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none
-                ${
-                  filter === a
-                    ? 'bg-wabi-text text-wabi-bg border-wabi-text'
-                    : 'bg-transparent text-wabi-muted border-wabi-border hover:bg-wabi-card'
-                }
-              `}
+              className={`focus-visible:ring-wabi-accent cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                filter === a
+                  ? 'bg-wabi-text text-wabi-bg border-wabi-text'
+                  : 'text-wabi-muted border-wabi-border hover:bg-wabi-card bg-transparent'
+              } `}
               onClick={() => handleFilterChange(a)}
             >
               {a.charAt(0).toUpperCase() + a.slice(1)}
@@ -120,23 +116,23 @@ function AuditPage() {
         </div>
 
         {isLoading ? (
-          <p className="text-[13px] text-wabi-muted">Loading…</p>
+          <p className="text-wabi-muted text-[13px]">Loading…</p>
         ) : events.length === 0 ? (
-          <p className="text-[13px] text-wabi-muted">No events found.</p>
+          <p className="text-wabi-muted text-[13px]">No events found.</p>
         ) : (
           <table className="w-full border-collapse" role="table">
             <thead>
               <tr>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   Timestamp
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   Action
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   File
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   User
                 </th>
               </tr>
@@ -146,21 +142,21 @@ function AuditPage() {
                 const color = actionColors[event.action] ?? '#8A8278';
                 return (
                   <tr key={event.id}>
-                    <td className="px-3 py-2.75 text-[12px] text-wabi-muted font-mono border-b border-wabi-border">
+                    <td className="py-2.75 text-wabi-muted border-wabi-border border-b px-3 font-mono text-[12px]">
                       {new Date(event.createdAt).toLocaleString('en-GB')}
                     </td>
-                    <td className="px-3 py-2.75 text-[13px] text-wabi-text border-b border-wabi-border">
+                    <td className="py-2.75 text-wabi-text border-wabi-border border-b px-3 text-[13px]">
                       <span
-                        className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+                        className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                         style={{ background: `${color}20`, color }}
                       >
                         {event.action}
                       </span>
                     </td>
-                    <td className="px-3 py-2.75 text-[13px] text-wabi-text border-b border-wabi-border">
+                    <td className="py-2.75 text-wabi-text border-wabi-border border-b px-3 text-[13px]">
                       {event.fileId ?? '—'}
                     </td>
-                    <td className="px-3 py-2.75 text-[13px] text-wabi-muted border-b border-wabi-border">
+                    <td className="py-2.75 text-wabi-muted border-wabi-border border-b px-3 text-[13px]">
                       {event.userId ?? '—'}
                     </td>
                   </tr>
@@ -174,7 +170,7 @@ function AuditPage() {
           <div className="mt-5 flex justify-center">
             <button
               disabled={isFetching}
-              className="px-5 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+              className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent cursor-pointer rounded-lg border bg-transparent px-5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50"
               onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
             >
               {isFetching ? 'Loading…' : 'Load more'}

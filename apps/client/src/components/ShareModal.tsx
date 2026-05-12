@@ -74,7 +74,7 @@ export function ShareModal({
 
   return (
     <div
-      className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
+      className="bg-wabi-text/60 z-400 fixed inset-0 flex items-center justify-center"
       onClick={onClose}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
       role="dialog"
@@ -83,16 +83,16 @@ export function ShareModal({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border border-wabi-border rounded-2xl px-10 py-9 w-[480px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-[480px] rounded-2xl border px-10 py-9 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2
           id="share-title"
-          className="font-serif text-2xl text-wabi-text mb-1.5 font-semibold"
+          className="text-wabi-text mb-1.5 font-serif text-2xl font-semibold"
         >
           Share {fileName}
         </h2>
-        <p className="text-[13px] text-wabi-muted mb-7">
+        <p className="text-wabi-muted mb-7 text-[13px]">
           Create a link anyone can use to access this file
         </p>
 
@@ -104,25 +104,25 @@ export function ShareModal({
               .map((link) => (
                 <div
                   key={link.id}
-                  className="bg-wabi-bg border border-wabi-border rounded-lg px-3.5 py-3 mb-2"
+                  className="bg-wabi-bg border-wabi-border mb-2 rounded-lg border px-3.5 py-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-wabi-text">
+                    <span className="text-wabi-text text-[12px]">
                       {link.token}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] px-2 py-0.5 bg-wabi-accent/20 text-wabi-accent rounded-full">
+                      <span className="bg-wabi-accent/20 text-wabi-accent rounded-full px-2 py-0.5 text-[11px]">
                         {link.accessLevel}
                       </span>
                       <button
-                        className="text-[11px] text-wabi-alt border-none bg-transparent cursor-pointer hover:underline focus-visible:outline-none"
+                        className="text-wabi-alt cursor-pointer border-none bg-transparent text-[11px] hover:underline focus-visible:outline-none"
                         onClick={() => revokeMutation.mutate(link.id)}
                       >
                         Revoke
                       </button>
                     </div>
                   </div>
-                  <p className="text-[11px] text-wabi-muted mt-1">
+                  <p className="text-wabi-muted mt-1 text-[11px]">
                     {link.expiresAt
                       ? `Expires ${new Date(link.expiresAt).toLocaleDateString('en-GB')}`
                       : 'No expiry'}
@@ -135,14 +135,14 @@ export function ShareModal({
           </div>
         )}
 
-        <div className="border-t border-wabi-border my-6" />
+        <div className="border-wabi-border my-6 border-t" />
 
-        <label className="block text-[11px] text-wabi-muted mb-2 uppercase tracking-[0.06em]">
+        <label className="text-wabi-muted mb-2 block text-[11px] uppercase tracking-[0.06em]">
           Create new link
         </label>
 
-        <div className="flex gap-2 mb-4">
-          <div className="flex-1 px-3 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-muted flex items-center">
+        <div className="mb-4 flex gap-2">
+          <div className="border-wabi-border bg-wabi-bg text-wabi-muted flex flex-1 items-center rounded-lg border px-3 py-2.5 text-[13px]">
             View only
           </div>
           <input
@@ -150,47 +150,43 @@ export function ShareModal({
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
             placeholder="Expiry (optional)"
-            className="flex-1 px-3 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-text outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent"
+            className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent flex-1 rounded-lg border px-3 py-2.5 text-[13px] outline-none focus-visible:ring-2"
           />
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="mb-6 flex gap-2">
           <input
             type="number"
             value={maxDownloads}
             onChange={(e) => setMaxDownloads(e.target.value)}
             placeholder="Max downloads (optional)"
             min="1"
-            className="flex-1 px-3 py-2.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-text outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent"
+            className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent flex-1 rounded-lg border px-3 py-2.5 text-[13px] outline-none focus-visible:ring-2"
           />
           <button
             onClick={() => createMutation.mutate()}
             disabled={createMutation.isPending}
-            className="px-4 py-2.5 bg-wabi-text text-wabi-bg border-none rounded-lg text-[13px] cursor-pointer disabled:opacity-60 hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="bg-wabi-text text-wabi-bg focus-visible:ring-wabi-accent cursor-pointer rounded-lg border-none px-4 py-2.5 text-[13px] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60"
           >
             {createMutation.isPending ? 'Creating…' : 'Create'}
           </button>
         </div>
 
         {linkUrl && (
-          <div className="flex items-center gap-2 bg-wabi-bg border border-wabi-border rounded-lg px-3.5 py-2.5 mb-5">
+          <div className="bg-wabi-bg border-wabi-border mb-5 flex items-center gap-2 rounded-lg border px-3.5 py-2.5">
             <span
               data-share-url
-              className="flex-1 text-[12px] text-wabi-muted font-mono overflow-hidden text-ellipsis whitespace-nowrap"
+              className="text-wabi-muted flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[12px]"
             >
               {linkUrl}
             </span>
             <button
               onClick={handleCopy}
-              className={`
-                px-3 py-1.5 rounded-md text-[12px] border cursor-pointer transition-colors
-                focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none
-                ${
-                  copied
-                    ? 'border-wabi-accent bg-wabi-accent/15 text-wabi-accent'
-                    : 'border-wabi-border bg-transparent text-wabi-muted hover:bg-wabi-card'
-                }
-              `}
+              className={`focus-visible:ring-wabi-accent cursor-pointer rounded-md border px-3 py-1.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                copied
+                  ? 'border-wabi-accent bg-wabi-accent/15 text-wabi-accent'
+                  : 'border-wabi-border text-wabi-muted hover:bg-wabi-card bg-transparent'
+              } `}
             >
               {copied ? 'Copied!' : 'Copy'}
             </button>
@@ -201,7 +197,7 @@ export function ShareModal({
         )}
 
         <button
-          className="w-full py-2.5 border border-wabi-border rounded-lg bg-transparent text-wabi-muted text-[13px] cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+          className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent w-full cursor-pointer rounded-lg border bg-transparent py-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
           onClick={onClose}
         >
           Close

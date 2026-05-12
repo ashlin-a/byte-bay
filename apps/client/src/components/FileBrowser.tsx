@@ -44,7 +44,7 @@ function TrashConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 bg-wabi-text/60 flex items-center justify-center z-[400]"
+      className="bg-wabi-text/60 z-400 fixed inset-0 flex items-center justify-center"
       onClick={onCancel}
       onKeyDown={(e) => e.key === 'Escape' && onCancel()}
       role="dialog"
@@ -53,29 +53,29 @@ function TrashConfirmDialog({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border border-wabi-border rounded-2xl px-9 py-8 w-[380px] shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-[380px] rounded-2xl border px-9 py-8 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
         <p
           id="trash-confirm-title"
-          className="font-serif text-xl text-wabi-text mb-2"
+          className="text-wabi-text mb-2 font-serif text-xl"
         >
           Move to trash?
         </p>
-        <p className="text-[13px] text-wabi-muted mb-7">
+        <p className="text-wabi-muted mb-7 text-[13px]">
           {items.length === 1
             ? `"${items[0]!.name}" will be moved to trash.`
             : `${items.length} items will be moved to trash.`}
         </p>
-        <div className="flex gap-3 justify-end">
+        <div className="flex justify-end gap-3">
           <button
-            className="px-4 py-2 border border-wabi-border rounded-lg text-[13px] text-wabi-muted bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent cursor-pointer rounded-lg border bg-transparent px-4 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
             onClick={onCancel}
           >
             Cancel
           </button>
           <button
-            className="px-4 py-2 bg-wabi-alt text-white border-none rounded-lg text-[13px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-alt focus-visible:outline-none"
+            className="bg-wabi-alt focus-visible:ring-wabi-alt cursor-pointer rounded-lg border-none px-4 py-2 text-[13px] text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2"
             onClick={() => onConfirm(items)}
           >
             Move to trash
@@ -369,7 +369,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
   `;
 
   return (
-    <div className="w-full h-full bg-wabi-bg font-sans flex flex-col overflow-hidden">
+    <div className="bg-wabi-bg flex h-full w-full flex-col overflow-hidden font-sans">
       <TopBar />
 
       <ActionBar
@@ -404,7 +404,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
       />
 
       {/* Nav bar */}
-      <div className="flex items-center gap-2 px-5 py-2.5 border-b border-wabi-border bg-wabi-surface shrink-0">
+      <div className="border-wabi-border bg-wabi-surface flex shrink-0 items-center gap-2 border-b px-5 py-2.5">
         <BreadcrumbNav folderId={folderId} />
 
         <div className="ml-auto flex items-center gap-2">
@@ -430,7 +430,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="Folder name"
-                className="px-3 py-1.5 border border-wabi-border rounded-lg bg-wabi-bg text-[13px] text-wabi-text outline-none focus-visible:ring-2 focus-visible:ring-wabi-accent w-40"
+                className="border-wabi-border bg-wabi-bg text-wabi-text focus-visible:ring-wabi-accent w-40 rounded-lg border px-3 py-1.5 text-[13px] outline-none focus-visible:ring-2"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setNewFolderMode(false);
@@ -440,13 +440,13 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
               />
               <button
                 type="submit"
-                className="px-3.5 py-1.5 bg-wabi-text text-wabi-bg rounded-lg text-[12.5px] border-none cursor-pointer hover:opacity-90"
+                className="bg-wabi-text text-wabi-bg cursor-pointer rounded-lg border-none px-3.5 py-1.5 text-[12.5px] hover:opacity-90"
               >
                 Create
               </button>
               <button
                 type="button"
-                className="px-3.5 py-1.5 border border-wabi-border rounded-lg text-[12.5px] text-wabi-text bg-transparent cursor-pointer hover:bg-wabi-card"
+                className="border-wabi-border text-wabi-text hover:bg-wabi-card cursor-pointer rounded-lg border bg-transparent px-3.5 py-1.5 text-[12.5px]"
                 onClick={() => {
                   setNewFolderMode(false);
                   setNewFolderName('');
@@ -457,7 +457,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             </form>
           ) : (
             <button
-              className="px-3.5 py-1.5 border border-wabi-border rounded-lg text-[12.5px] text-wabi-text bg-transparent cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+              className="border-wabi-border text-wabi-text hover:bg-wabi-card focus-visible:ring-wabi-accent cursor-pointer rounded-lg border bg-transparent px-3.5 py-1.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2"
               onClick={() => setNewFolderMode(true)}
             >
               New folder
@@ -465,7 +465,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
           )}
 
           <button
-            className="px-3.5 py-1.5 bg-wabi-text text-wabi-bg border-none rounded-lg text-[12.5px] cursor-pointer hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+            className="bg-wabi-text text-wabi-bg focus-visible:ring-wabi-accent cursor-pointer rounded-lg border-none px-3.5 py-1.5 text-[12.5px] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2"
             onClick={() => open()}
           >
             Upload
@@ -475,7 +475,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             <button
               aria-label="Grid view"
               aria-pressed={view === 'grid'}
-              className={`px-2.5 py-1.5 border text-[12px] rounded-l-md cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none ${view === 'grid' ? 'bg-wabi-text text-wabi-bg border-wabi-text' : 'bg-transparent text-wabi-muted border-wabi-border hover:bg-wabi-card'}`}
+              className={`focus-visible:ring-wabi-accent cursor-pointer rounded-l-md border px-2.5 py-1.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 ${view === 'grid' ? 'bg-wabi-text text-wabi-bg border-wabi-text' : 'text-wabi-muted border-wabi-border hover:bg-wabi-card bg-transparent'}`}
               onClick={() => setViewMode('grid')}
             >
               Grid
@@ -483,7 +483,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             <button
               aria-label="List view"
               aria-pressed={view === 'list'}
-              className={`px-2.5 py-1.5 border-t border-r border-b text-[12px] rounded-r-md cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none ${view === 'list' ? 'bg-wabi-text text-wabi-bg border-wabi-text' : 'bg-transparent text-wabi-muted border-wabi-border hover:bg-wabi-card'}`}
+              className={`focus-visible:ring-wabi-accent cursor-pointer rounded-r-md border-b border-r border-t px-2.5 py-1.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 ${view === 'list' ? 'bg-wabi-text text-wabi-bg border-wabi-text' : 'text-wabi-muted border-wabi-border hover:bg-wabi-card bg-transparent'}`}
               onClick={() => setViewMode('list')}
             >
               List
@@ -498,18 +498,14 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
         tabIndex={-1}
         aria-busy={isLoading}
         {...getRootProps()}
-        className={`
-          flex-1 overflow-y-auto px-6 py-5 relative
-          outline-2 -outline-offset-2 transition-all duration-200 rounded-sm
-          ${isDragActive ? 'outline-dashed outline-wabi-accent' : 'outline-transparent'}
-        `}
+        className={`relative flex-1 overflow-y-auto rounded-sm px-6 py-5 outline-2 -outline-offset-2 transition-all duration-200 ${isDragActive ? 'outline-wabi-accent outline-dashed' : 'outline-transparent'} `}
         onClick={() => setCtxMenu(null)}
       >
         <h1 className="sr-only">{pageTitle}</h1>
         <input {...getInputProps()} />
         {isDragActive && (
           <div
-            className="absolute inset-0 flex items-center justify-center text-[15px] pointer-events-none rounded-sm z-10"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-sm text-[15px]"
             style={{ background: `${tokens.accent}10`, color: tokens.accent }}
           >
             Drop to upload
@@ -520,10 +516,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
           <>
             {folders.length > 0 && (
               <>
-                <h2 className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
+                <h2 className="text-wabi-muted mb-3 text-[11px] uppercase tracking-[0.08em]">
                   Folders
                 </h2>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5 mb-6">
+                <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5">
                   {folders.map((folder) => (
                     <div
                       key={folder.id}
@@ -561,7 +557,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                     >
                       {(selectMode || isSelected(folder.id)) && (
                         <div
-                          className={`absolute top-2 right-2 w-[17px] h-[17px] rounded-full border-2 flex items-center justify-center transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent border-wabi-accent' : 'bg-transparent border-wabi-border'}`}
+                          className={`absolute right-2 top-2 flex h-[17px] w-[17px] items-center justify-center rounded-full border-2 transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
                           aria-hidden
                         >
                           {isSelected(folder.id) && (
@@ -584,10 +580,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                         </div>
                       )}
                       <FileIcon type="folder" size={34} />
-                      <p className="text-[12.5px] text-wabi-text mt-2.5 font-medium truncate">
+                      <p className="text-wabi-text mt-2.5 truncate text-[12.5px] font-medium">
                         {folder.name}
                       </p>
-                      <p className="text-[11px] text-wabi-muted mt-0.5">
+                      <p className="text-wabi-muted mt-0.5 text-[11px]">
                         Folder
                       </p>
                     </div>
@@ -598,7 +594,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
 
             {files.length > 0 && (
               <>
-                <h2 className="text-[11px] text-wabi-muted uppercase tracking-[0.08em] mb-3">
+                <h2 className="text-wabi-muted mb-3 text-[11px] uppercase tracking-[0.08em]">
                   Files
                 </h2>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5">
@@ -641,7 +637,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                       >
                         {(selectMode || isSelected(file.id)) && (
                           <div
-                            className={`absolute top-2 right-2 w-[17px] h-[17px] rounded-full border-2 flex items-center justify-center transition-colors ${isSelected(file.id) ? 'bg-wabi-accent border-wabi-accent' : 'bg-transparent border-wabi-border'}`}
+                            className={`absolute right-2 top-2 flex h-[17px] w-[17px] items-center justify-center rounded-full border-2 transition-colors ${isSelected(file.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
                             aria-hidden
                           >
                             {isSelected(file.id) && (
@@ -664,10 +660,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                           </div>
                         )}
                         <FileIcon type={iconType} size={34} />
-                        <p className="text-[12.5px] text-wabi-text mt-2.5 font-medium truncate">
+                        <p className="text-wabi-text mt-2.5 truncate text-[12.5px] font-medium">
                           {file.name}
                         </p>
-                        <p className="text-[11px] text-wabi-muted mt-0.5">
+                        <p className="text-wabi-muted mt-0.5 text-[11px]">
                           {formatBytes(file.sizeBytes)}
                         </p>
                       </div>
@@ -678,7 +674,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             )}
 
             {folders.length === 0 && files.length === 0 && (
-              <div className="flex flex-col items-center justify-center h-[300px] text-center">
+              <div className="flex h-[300px] flex-col items-center justify-center text-center">
                 <svg
                   width="48"
                   height="48"
@@ -691,10 +687,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                 >
                   <path d="M2 8C2 6.9 2.9 6 4 6H10L12 8H20C21.1 8 22 8.9 22 10V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V8Z" />
                 </svg>
-                <p className="font-serif text-xl text-wabi-muted">
+                <p className="text-wabi-muted font-serif text-xl">
                   This folder is empty
                 </p>
-                <p className="text-[13px] text-wabi-muted/70 mt-1">
+                <p className="text-wabi-muted/70 mt-1 text-[13px]">
                   Upload files or create a folder to get started
                 </p>
               </div>
@@ -706,15 +702,15 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             <thead>
               <tr>
                 {selectMode && (
-                  <th className="w-8 text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border" />
+                  <th className="text-wabi-muted border-wabi-border w-8 border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider" />
                 )}
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   Name
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   Size
                 </th>
-                <th className="text-[11px] text-wabi-muted uppercase tracking-wider text-left px-3 py-2 border-b border-wabi-border">
+                <th className="text-wabi-muted border-wabi-border border-b px-3 py-2 text-left text-[11px] uppercase tracking-wider">
                   Modified
                 </th>
               </tr>
@@ -723,7 +719,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
               {folders.map((folder) => (
                 <tr
                   key={folder.id}
-                  className={`cursor-pointer hover:bg-wabi-card transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent/10' : ''}`}
+                  className={`hover:bg-wabi-card cursor-pointer transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent/10' : ''}`}
                   onClick={() =>
                     handleItemClick({
                       id: folder.id,
@@ -740,7 +736,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                   }
                 >
                   {selectMode && (
-                    <td className="px-3 py-2.5 border-b border-wabi-border">
+                    <td className="border-wabi-border border-b px-3 py-2.5">
                       <input
                         type="checkbox"
                         checked={isSelected(folder.id)}
@@ -750,16 +746,16 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                       />
                     </td>
                   )}
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-text border-b border-wabi-border">
+                  <td className="text-wabi-text border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     <span className="flex items-center gap-2">
                       <FileIcon type="folder" size={18} />
                       {folder.name}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
+                  <td className="text-wabi-muted border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     —
                   </td>
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
+                  <td className="text-wabi-muted border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     {new Date(folder.updatedAt).toLocaleDateString('en-GB')}
                   </td>
                 </tr>
@@ -767,7 +763,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
               {files.map((file) => (
                 <tr
                   key={file.id}
-                  className={`cursor-pointer hover:bg-wabi-card transition-colors ${isSelected(file.id) ? 'bg-wabi-accent/10' : ''}`}
+                  className={`hover:bg-wabi-card cursor-pointer transition-colors ${isSelected(file.id) ? 'bg-wabi-accent/10' : ''}`}
                   onClick={() =>
                     handleItemClick({
                       id: file.id,
@@ -784,7 +780,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                   }
                 >
                   {selectMode && (
-                    <td className="px-3 py-2.5 border-b border-wabi-border">
+                    <td className="border-wabi-border border-b px-3 py-2.5">
                       <input
                         type="checkbox"
                         checked={isSelected(file.id)}
@@ -794,7 +790,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                       />
                     </td>
                   )}
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-text border-b border-wabi-border">
+                  <td className="text-wabi-text border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     <span className="flex items-center gap-2">
                       <FileIcon
                         type={mimeToIconType(file.mimeType)}
@@ -803,10 +799,10 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                       {file.name}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
+                  <td className="text-wabi-muted border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     {formatBytes(file.sizeBytes)}
                   </td>
-                  <td className="px-3 py-2.5 text-[13px] text-wabi-muted border-b border-wabi-border">
+                  <td className="text-wabi-muted border-wabi-border border-b px-3 py-2.5 text-[13px]">
                     {new Date(file.updatedAt).toLocaleDateString('en-GB')}
                   </td>
                 </tr>

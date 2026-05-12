@@ -44,7 +44,7 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
     <div
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
-      className="relative w-[320px] bg-wabi-surface border border-wabi-border rounded-[10px] shadow-[0_4px_24px_rgba(42,37,32,0.13)] overflow-hidden"
+      className="bg-wabi-surface border-wabi-border relative w-[320px] overflow-hidden rounded-[10px] border shadow-[0_4px_24px_rgba(42,37,32,0.13)]"
       style={{
         transition: 'opacity 280ms ease, transform 280ms ease',
         opacity: show ? 1 : 0,
@@ -52,24 +52,24 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
       }}
     >
       <div
-        className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-[10px]"
+        className="absolute bottom-0 left-0 top-0 w-[3px] rounded-l-[10px]"
         style={{ background: color }}
       />
 
-      <div className="pl-[18px] pr-3 py-3 flex items-start gap-2">
-        <span className="flex-1 text-[13px] text-wabi-text font-sans leading-snug">
+      <div className="flex items-start gap-2 py-3 pl-[18px] pr-3">
+        <span className="text-wabi-text flex-1 font-sans text-[13px] leading-snug">
           {item.message}
         </span>
         <button
           onClick={dismiss}
           aria-label="Dismiss"
-          className="shrink-0 text-wabi-muted hover:text-wabi-text transition-colors cursor-pointer border-none bg-transparent p-0 text-[18px] leading-none -mt-px"
+          className="text-wabi-muted hover:text-wabi-text -mt-px shrink-0 cursor-pointer border-none bg-transparent p-0 text-[18px] leading-none transition-colors"
         >
           ×
         </button>
       </div>
 
-      <div className="h-[2px] bg-wabi-border">
+      <div className="bg-wabi-border h-[2px]">
         <div
           className="h-full origin-left"
           style={{
@@ -110,7 +110,7 @@ export function useToast() {
 
   const toastEl =
     items.length > 0 ? (
-      <div className="fixed bottom-6 right-6 flex flex-col gap-2 z-60 pointer-events-none">
+      <div className="z-60 pointer-events-none fixed bottom-6 right-6 flex flex-col gap-2">
         {items.map((item) => (
           <div key={item.id} className="pointer-events-auto">
             <ToastCard item={item} onDismiss={dismiss} />

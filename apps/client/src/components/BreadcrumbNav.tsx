@@ -35,7 +35,7 @@ export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
     return (
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-1.5 text-[13px] text-wabi-muted"
+        className="text-wabi-muted flex items-center gap-1.5 text-[13px]"
       >
         <span className="opacity-50">…</span>
       </nav>
@@ -45,9 +45,9 @@ export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex items-center gap-1.5 text-[13px] text-wabi-muted"
+      className="text-wabi-muted flex items-center gap-1.5 text-[13px]"
     >
-      <ol className="flex items-center gap-1.5 list-none m-0 p-0">
+      <ol className="m-0 flex list-none items-center gap-1.5 p-0">
         {crumbs.map((crumb, i) => {
           const isLast = i === crumbs.length - 1;
           return (
@@ -63,7 +63,7 @@ export function BreadcrumbNav({ folderId }: BreadcrumbNavProps) {
                 </span>
               ) : (
                 <button
-                  className="text-wabi-accent hover:underline cursor-pointer border-none bg-transparent text-[13px] p-0 focus-visible:outline-none focus-visible:underline"
+                  className="text-wabi-accent cursor-pointer border-none bg-transparent p-0 text-[13px] hover:underline focus-visible:underline focus-visible:outline-none"
                   onClick={() => {
                     if (crumb.id) {
                       navigate({

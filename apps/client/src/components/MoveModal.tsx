@@ -98,7 +98,7 @@ export function MoveModal({
 
   return (
     <div
-      className="fixed inset-0 bg-wabi-text/50 flex items-center justify-center z-[400]"
+      className="bg-wabi-text/50 z-400 fixed inset-0 flex items-center justify-center"
       onClick={onClose}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
       role="dialog"
@@ -107,24 +107,24 @@ export function MoveModal({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border border-wabi-border rounded-2xl p-8 w-[340px] shadow-[0_16px_48px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-[340px] rounded-2xl border p-8 shadow-[0_16px_48px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-serif text-xl text-wabi-text mb-1 font-semibold">
+        <h2 className="text-wabi-text mb-1 font-serif text-xl font-semibold">
           Move to…
         </h2>
-        <p className="text-[12px] text-wabi-muted mb-5">
+        <p className="text-wabi-muted mb-5 text-[12px]">
           Choose destination for{' '}
           <span className="text-wabi-text">
             {items.map((i) => i.name).join(', ')}
           </span>
         </p>
 
-        <div className="flex flex-col gap-2 max-h-[240px] overflow-y-auto">
+        <div className="flex max-h-[240px] flex-col gap-2 overflow-y-auto">
           {destinations.map((dest) => (
             <button
               key={dest.id ?? '__root__'}
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-wabi-border bg-wabi-bg text-[13px] text-wabi-text cursor-pointer hover:bg-wabi-card transition-colors text-left focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+              className="border-wabi-border bg-wabi-bg text-wabi-text hover:bg-wabi-card focus-visible:ring-wabi-accent flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
               onClick={() => handleMove(dest.id)}
             >
               <FileIcon type="folder" size={20} />
@@ -134,7 +134,7 @@ export function MoveModal({
         </div>
 
         <button
-          className="w-full mt-3 py-2.5 border border-wabi-border rounded-lg bg-transparent text-wabi-muted text-[13px] cursor-pointer hover:bg-wabi-card transition-colors focus-visible:ring-2 focus-visible:ring-wabi-accent focus-visible:outline-none"
+          className="border-wabi-border text-wabi-muted hover:bg-wabi-card focus-visible:ring-wabi-accent mt-3 w-full cursor-pointer rounded-lg border bg-transparent py-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2"
           onClick={onClose}
         >
           Cancel
