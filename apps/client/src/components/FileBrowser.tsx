@@ -53,7 +53,7 @@ function TrashConfirmDialog({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border-wabi-border w-[380px] rounded-2xl border px-9 py-8 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-95 rounded-2xl border px-9 py-8 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
         <p
@@ -674,7 +674,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
             )}
 
             {folders.length === 0 && files.length === 0 && (
-              <div className="flex h-[300px] flex-col items-center justify-center text-center">
+              <div className="h-75 flex flex-col items-center justify-center text-center">
                 <svg
                   width="48"
                   height="48"

@@ -60,7 +60,7 @@ function TrashPage() {
         </div>
 
         {total === 0 ? (
-          <div className="flex h-[300px] flex-col items-center justify-center text-center">
+          <div className="h-75 flex flex-col items-center justify-center text-center">
             <svg
               width="48"
               height="48"

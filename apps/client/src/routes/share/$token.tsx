@@ -48,7 +48,7 @@ function PublicSharePage() {
         {isLoading && <p className="text-wabi-muted text-[14px]">Loading…</p>}
 
         {isError && (
-          <div className="bg-wabi-surface border-wabi-border max-w-[380px] rounded-2xl border px-14 py-12 text-center shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
+          <div className="bg-wabi-surface border-wabi-border max-w-95 rounded-2xl border px-14 py-12 text-center shadow-[0_4px_24px_rgba(42,37,32,0.07)]">
             <svg
               width="48"
               height="48"

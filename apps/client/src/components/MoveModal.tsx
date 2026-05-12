@@ -107,7 +107,7 @@ export function MoveModal({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border-wabi-border w-[340px] rounded-2xl border p-8 shadow-[0_16px_48px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-85 rounded-2xl border p-8 shadow-[0_16px_48px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-wabi-text mb-1 font-serif text-xl font-semibold">
@@ -120,7 +120,7 @@ export function MoveModal({
           </span>
         </p>
 
-        <div className="flex max-h-[240px] flex-col gap-2 overflow-y-auto">
+        <div className="flex max-h-60 flex-col gap-2 overflow-y-auto">
           {destinations.map((dest) => (
             <button
               key={dest.id ?? '__root__'}

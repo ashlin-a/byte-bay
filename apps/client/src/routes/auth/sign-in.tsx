@@ -62,7 +62,7 @@ function SignInPage() {
 
       <div
         id="main-content"
-        className="bg-wabi-surface border-wabi-border w-[380px] rounded-2xl border px-11 py-12 shadow-[0_4px_32px_rgba(42,37,32,0.08)]"
+        className="bg-wabi-surface border-wabi-border w-95 rounded-2xl border px-11 py-12 shadow-[0_4px_32px_rgba(42,37,32,0.08)]"
       >
         <h1 className="text-wabi-text mb-1.5 font-serif text-3xl font-semibold tracking-tight">
           ByteBay

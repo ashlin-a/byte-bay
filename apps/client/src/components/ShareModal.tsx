@@ -83,7 +83,7 @@ export function ShareModal({
     >
       <div
         ref={containerRef}
-        className="bg-wabi-surface border-wabi-border w-[480px] rounded-2xl border px-10 py-9 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
+        className="bg-wabi-surface border-wabi-border w-120 rounded-2xl border px-10 py-9 shadow-[0_16px_64px_rgba(42,37,32,0.16)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2

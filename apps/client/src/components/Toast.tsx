@@ -52,11 +52,11 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
       }}
     >
       <div
-        className="absolute bottom-0 left-0 top-0 w-[3px] rounded-l-[10px]"
+        className="w-0.75 absolute bottom-0 left-0 top-0 rounded-l-[10px]"
         style={{ background: color }}
       />
 
-      <div className="flex items-start gap-2 py-3 pl-[18px] pr-3">
+      <div className="pl-4.5 flex items-start gap-2 py-3 pr-3">
         <span className="text-wabi-text flex-1 font-sans text-[13px] leading-snug">
           {item.message}
         </span>
@@ -69,7 +69,7 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
         </button>
       </div>
 
-      <div className="bg-wabi-border h-[2px]">
+      <div className="bg-wabi-border h-0.5">
         <div
           className="h-full origin-left"
           style={{
