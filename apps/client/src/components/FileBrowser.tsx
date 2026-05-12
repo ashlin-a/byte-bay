@@ -557,7 +557,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                     >
                       {(selectMode || isSelected(folder.id)) && (
                         <div
-                          className={`absolute right-2 top-2 flex h-[17px] w-[17px] items-center justify-center rounded-full border-2 transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
+                          className={`h-4.25 w-4.25 absolute right-2 top-2 flex items-center justify-center rounded-full border-2 transition-colors ${isSelected(folder.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
                           aria-hidden
                         >
                           {isSelected(folder.id) && (
@@ -637,7 +637,7 @@ export function FileBrowser({ folderId }: FileBrowserProps) {
                       >
                         {(selectMode || isSelected(file.id)) && (
                           <div
-                            className={`absolute right-2 top-2 flex h-[17px] w-[17px] items-center justify-center rounded-full border-2 transition-colors ${isSelected(file.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
+                            className={`h-4.25 w-4.25 absolute right-2 top-2 flex items-center justify-center rounded-full border-2 transition-colors ${isSelected(file.id) ? 'bg-wabi-accent border-wabi-accent' : 'border-wabi-border bg-transparent'}`}
                             aria-hidden
                           >
                             {isSelected(file.id) && (
