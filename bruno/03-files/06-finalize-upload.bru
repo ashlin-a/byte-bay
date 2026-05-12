@@ -1,0 +1,31 @@
+meta {
+  name: Finalize Upload
+  type: http
+  seq: 6
+}
+
+docs {
+  Confirms that the file bytes were successfully uploaded to S3 and marks
+  uploadStatus = complete. Must be called after the direct S3 PUT.
+
+  Bruno cannot perform the S3 PUT step (presigned URL requires real bytes),
+  so this request returns 422 in the collection run — the S3 object is absent.
+
+  Errors:
+  - 404: file not found or not owned by caller
+  - 422: S3 object absent (upload to uploadUrl was not completed)
+}
+
+post {
+  url: {{baseUrl}}/api/files/{{fileId}}/finalize
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: in [200, 422]
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Update Me
+  type: http
+  seq: 2
+}
+
+docs {
+  Updates the authenticated user's profile. Both fields are optional.
+  - name: string 1–255 chars
+  - image: valid URL, max 2048 chars
+
+  Returns the updated user record.
+}
+
+patch {
+  url: {{baseUrl}}/api/users/me
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+body:json {
+  {
+    "name": "Test User"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.name: eq "Test User"
+}

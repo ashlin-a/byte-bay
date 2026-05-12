@@ -26,8 +26,9 @@ cd bruno && bunx bru run 02-folders --env local
 | `02-folders`      | Folder CRUD, rename, move, cascade trash    | `folderId`, `childFolderId`       |
 | `03-files`        | Upload initiation, read, download URL, move | `fileId`, `uploadUrl`             |
 | `04-shared-links` | Create link, public resolve, revoke         | `sharedLinkToken`, `sharedLinkId` |
-| `05-audit-events` | List all write-operation audit trail        | —                                 |
-| `06-teardown`     | Soft-delete file, sign out                  | —                                 |
+| `05-users`        | Get and update authenticated user profile   | —                                 |
+| `06-audit-events` | List all write-operation audit trail        | —                                 |
+| `07-teardown`     | Soft-delete file, sign out                  | —                                 |
 
 ## Auth
 
@@ -41,4 +42,11 @@ Better Auth requires an `Origin` header on `sign-in` and `sign-out` routes or re
 
 ## Upload flow
 
-`POST /api/files` returns a presigned S3 PUT URL. To actually upload bytes, send a `PUT` to that URL with the file body and matching `Content-Type`. The API never proxies file bytes.
+`POST /api/files` returns `{ uploadUrl, file }`. Full flow:
+
+1. `POST /api/files` — creates DB record, `uploadStatus = pending`
+2. `PUT {uploadUrl}` (direct to S3) — upload bytes with matching `Content-Type`
+3. `POST /api/files/:id/finalize` — confirms S3 object exists, sets `uploadStatus = complete`
+
+The API never proxies file bytes. `GET /api/files` only returns files where `uploadStatus = complete`.
+Bruno exercises step 1 only — steps 2–3 require real S3 bytes.

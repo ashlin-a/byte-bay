@@ -1,0 +1,23 @@
+meta {
+  name: List Versions
+  type: http
+  seq: 7
+}
+
+docs {
+  Returns the version history for a file. Currently returns 501 — not yet implemented.
+}
+
+get {
+  url: {{baseUrl}}/api/files/{{fileId}}/versions
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 501
+}

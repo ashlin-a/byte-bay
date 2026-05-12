@@ -1,0 +1,27 @@
+meta {
+  name: Get Me
+  type: http
+  seq: 1
+}
+
+docs {
+  Returns the authenticated user's profile (id, name, email, image, createdAt).
+  Enforces auth — returns 401 without a valid session cookie.
+}
+
+get {
+  url: {{baseUrl}}/api/users/me
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionCookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.id: isDefined
+  res.body.data.email: isDefined
+}
