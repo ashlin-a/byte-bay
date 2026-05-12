@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { signOut, useSession } from '../lib/auth-client';
 import { tokens } from '../lib/tokens';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ interface TopBarProps {
 
 export function TopBar({ onSearch }: TopBarProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -24,6 +26,7 @@ export function TopBar({ onSearch }: TopBarProps) {
 
   const handleSignOut = async () => {
     await signOut();
+    queryClient.clear();
     navigate({ to: '/auth/sign-in' });
   };
 

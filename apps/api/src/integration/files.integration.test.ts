@@ -31,8 +31,17 @@ async function createFile(overrides: Record<string, unknown> = {}) {
   return res.body.data as { file: { id: string }; uploadUrl: string };
 }
 
+async function uploadToS3(uploadUrl: string) {
+  return fetch(uploadUrl, {
+    method: 'PUT',
+    body: 'test content',
+    headers: { 'Content-Length': '12' },
+  });
+}
+
 async function createAndFinalizeFile(overrides: Record<string, unknown> = {}) {
   const data = await createFile(overrides);
+  await uploadToS3(data.uploadUrl);
   await request(app)
     .post(`/api/files/${data.file.id}/finalize`)
     .set('Cookie', sessionCookie);
@@ -343,12 +352,14 @@ describe('POST /api/files/:id/finalize', () => {
   });
 
   it('200 marks pending file as complete', async () => {
-    const { file } = await createFile({ name: 'upload.txt' });
+    const { file, uploadUrl } = await createFile({ name: 'upload.txt' });
 
     // Verify file starts as pending
     const before =
       await sql`SELECT upload_status FROM files WHERE id = ${file.id}`;
     expect(before[0]!.upload_status).toBe('pending');
+
+    await uploadToS3(uploadUrl);
 
     const res = await request(app)
       .post(`/api/files/${file.id}/finalize`)
@@ -365,13 +376,15 @@ describe('POST /api/files/:id/finalize', () => {
   });
 
   it('200 file appears in list after finalize', async () => {
-    const { file } = await createFile({ name: 'hidden.txt' });
+    const { file, uploadUrl } = await createFile({ name: 'hidden.txt' });
 
     // Not visible before finalize (pending)
     const before = await request(app)
       .get('/api/files')
       .set('Cookie', sessionCookie);
     expect(before.body.data).toHaveLength(0);
+
+    await uploadToS3(uploadUrl);
 
     await request(app)
       .post(`/api/files/${file.id}/finalize`)
@@ -385,8 +398,9 @@ describe('POST /api/files/:id/finalize', () => {
   });
 
   it('404 on second finalize call (already complete)', async () => {
-    const { file } = await createFile();
+    const { file, uploadUrl } = await createFile();
 
+    await uploadToS3(uploadUrl);
     await request(app)
       .post(`/api/files/${file.id}/finalize`)
       .set('Cookie', sessionCookie);

@@ -1,4 +1,4 @@
-import { S3Client } from '@aws-sdk/client-s3';
+import { PutBucketCorsCommand, S3Client } from '@aws-sdk/client-s3';
 
 const baseConfig = {
   region: process.env.AWS_REGION!,
@@ -29,3 +29,32 @@ export const s3Presign = new S3Client({
 });
 
 export const S3_BUCKET = process.env.S3_BUCKET!;
+
+export async function initializeBucketCors(): Promise<void> {
+  try {
+    await s3.send(
+      new PutBucketCorsCommand({
+        Bucket: S3_BUCKET,
+        CORSConfiguration: {
+          CORSRules: [
+            {
+              AllowedOrigins: process.env.CORS_ORIGIN?.split(',') ?? [
+                'http://localhost:5173',
+              ],
+              AllowedMethods: ['GET', 'PUT', 'HEAD'],
+              AllowedHeaders: [
+                'content-type',
+                'content-length',
+                'x-amz-checksum-sha256',
+              ],
+              ExposeHeaders: ['ETag'],
+              MaxAgeSeconds: 3600,
+            },
+          ],
+        },
+      }),
+    );
+  } catch (err) {
+    console.warn('[s3] Failed to set bucket CORS policy:', err);
+  }
+}

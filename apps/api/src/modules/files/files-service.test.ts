@@ -14,6 +14,12 @@ mock.module('@aws-sdk/client-s3', () => ({
   ) {
     Object.assign(this, input);
   },
+  HeadObjectCommand: function (
+    this: Record<string, unknown>,
+    input: Record<string, unknown>,
+  ) {
+    Object.assign(this, input);
+  },
 }));
 
 const mockGetSignedUrl = mock(
@@ -23,7 +29,9 @@ mock.module('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: mockGetSignedUrl,
 }));
 
+const mockS3Send = mock(async () => ({}));
 mock.module('../../config/s3.js', () => ({
+  s3: { send: mockS3Send },
   s3Presign: {},
   S3_BUCKET: 'test-bucket',
 }));
@@ -122,6 +130,7 @@ const clearDbMocks = () => {
   mockDbUpdateSet.mockClear();
   mockDbUpdateWhere.mockClear();
   mockDbUpdateReturning.mockClear();
+  mockS3Send.mockClear();
 };
 
 const clearTxMocks = () => {
@@ -259,15 +268,20 @@ describe('finalizeUpload', () => {
   beforeEach(clearDbMocks);
 
   it('returns finalized file on success', async () => {
+    const pending = { ...mockFile, uploadStatus: 'pending' };
     const finalized = { ...mockFile, uploadStatus: 'complete' };
+    mockWhere.mockResolvedValueOnce([pending]); // select file
+    mockWhere.mockResolvedValueOnce([mockVersion]); // select version
+    // mockS3Send resolves by default
     mockDbUpdateReturning.mockResolvedValueOnce([finalized]);
     const result = await finalizeUpload('file-1', 'user-1');
     expect(result).toEqual(finalized);
     expect(result.uploadStatus).toBe('complete');
+    expect(mockS3Send).toHaveBeenCalledTimes(1);
   });
 
   it('throws FinalizeNotFoundError when file not found or not pending', async () => {
-    // mockDbUpdateReturning returns [] by default
+    // mockWhere returns [] by default — file not found
     let err: unknown;
     try {
       await finalizeUpload('file-1', 'user-1');
@@ -275,6 +289,33 @@ describe('finalizeUpload', () => {
       err = e;
     }
     expect((err as { status?: number }).status).toBe(404);
+  });
+
+  it('throws FinalizeNotFoundError when version record missing', async () => {
+    const pending = { ...mockFile, uploadStatus: 'pending' };
+    mockWhere.mockResolvedValueOnce([pending]); // file found
+    // version select returns [] by default
+    let err: unknown;
+    try {
+      await finalizeUpload('file-1', 'user-1');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as { status?: number }).status).toBe(404);
+  });
+
+  it('throws FinalizeS3MissingError when object not in S3', async () => {
+    const pending = { ...mockFile, uploadStatus: 'pending' };
+    mockWhere.mockResolvedValueOnce([pending]);
+    mockWhere.mockResolvedValueOnce([mockVersion]);
+    mockS3Send.mockRejectedValueOnce(new Error('NoSuchKey'));
+    let err: unknown;
+    try {
+      await finalizeUpload('file-1', 'user-1');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as { status?: number }).status).toBe(422);
   });
 });
 

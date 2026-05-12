@@ -74,3 +74,17 @@ export class FinalizeNotFoundError extends Error {
     super('File not found');
   }
 }
+
+export class UploadFolderNotFoundError extends Error {
+  status = 404;
+  constructor() {
+    super('Folder not found');
+  }
+}
+
+export class FinalizeS3MissingError extends Error {
+  status = 422;
+  constructor() {
+    super('Upload not found in storage — upload the file before finalizing');
+  }
+}

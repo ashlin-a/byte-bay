@@ -1,7 +1,11 @@
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { and, eq } from 'drizzle-orm';
-import { s3Presign, S3_BUCKET } from '../../config/s3.js';
+import { s3, s3Presign, S3_BUCKET } from '../../config/s3.js';
 import { db } from '../../config/database.js';
 import { createEvent } from '../audit-events/audit-events.service.js';
 import { fileVersionsTable } from '../file-versions/file-versions.schema.js';
@@ -9,8 +13,10 @@ import { foldersTable } from '../folders/folders.schema.js';
 import { filesTable } from './files.schema.js';
 import {
   FinalizeNotFoundError,
+  FinalizeS3MissingError,
   InitiateUploadInput,
   MoveFileInput,
+  UploadFolderNotFoundError,
 } from './files.interfaces.js';
 
 const PRESIGNED_TTL = parseInt(process.env.PRESIGNED_URL_TTL ?? '3600', 10);
@@ -20,6 +26,20 @@ export const initiateUpload = async (
   userId: string,
 ) => {
   const result = await db.transaction(async (tx) => {
+    if (input.folderId) {
+      const [folder] = await tx
+        .select({ id: foldersTable.id })
+        .from(foldersTable)
+        .where(
+          and(
+            eq(foldersTable.id, input.folderId),
+            eq(foldersTable.ownerId, userId),
+            eq(foldersTable.isTrashed, false),
+          ),
+        );
+      if (!folder) throw new UploadFolderNotFoundError();
+    }
+
     const [file] = await tx
       .insert(filesTable)
       .values({
@@ -127,16 +147,36 @@ export const listFiles = async (userId: string, folderId?: string) => {
 };
 
 export const finalizeUpload = async (fileId: string, userId: string) => {
-  const [file] = await db
-    .update(filesTable)
-    .set({ uploadStatus: 'complete' })
+  const [pending] = await db
+    .select()
+    .from(filesTable)
     .where(
       and(
         eq(filesTable.id, fileId),
         eq(filesTable.ownerId, userId),
         eq(filesTable.uploadStatus, 'pending'),
       ),
-    )
+    );
+  if (!pending) throw new FinalizeNotFoundError();
+
+  const [version] = await db
+    .select()
+    .from(fileVersionsTable)
+    .where(eq(fileVersionsTable.id, pending.currentVersionId!));
+  if (!version) throw new FinalizeNotFoundError();
+
+  try {
+    await s3.send(
+      new HeadObjectCommand({ Bucket: S3_BUCKET, Key: version.s3Key }),
+    );
+  } catch {
+    throw new FinalizeS3MissingError();
+  }
+
+  const [file] = await db
+    .update(filesTable)
+    .set({ uploadStatus: 'complete' })
+    .where(eq(filesTable.id, fileId))
     .returning();
   if (!file) throw new FinalizeNotFoundError();
   return file;

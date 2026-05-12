@@ -82,7 +82,11 @@ export function useUploadManager(
         try {
           await filesApi.finalizeUpload(fileId);
         } catch {
-          // best effort — finalize failure doesn't block UI
+          onRejectedRef.current([
+            `${file.name ?? 'File'}: failed to save — please try uploading again`,
+          ]);
+          sync();
+          return;
         }
       }
       queryClientRef.current.invalidateQueries({
