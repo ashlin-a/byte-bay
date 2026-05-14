@@ -13,7 +13,7 @@ const { title = 'ByteBay — A quiet, self-hosted file vault' } = Astro.props;
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <style>
+  <style is:global>
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; }
 
@@ -48,6 +48,8 @@ const { title = 'ByteBay — A quiet, self-hosted file vault' } = Astro.props;
       .section-pad { padding: 64px 20px !important; }
       .preview-section { padding: 32px 20px 72px !important; }
       .final-cta-section { padding: 88px 20px !important; }
+      .section-title { font-size: 38px !important; }
+      .section-headline { font-size: 36px !important; }
       .features-grid { grid-template-columns: 1fr !important; border-radius: 12px !important; }
       .preview-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
       .preview-chrome { padding: 10px 12px !important; }
