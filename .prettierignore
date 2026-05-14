@@ -4,3 +4,4 @@ dist
 coverage
 # auto-generated
 apps/client/src/routeTree.gen.ts
+apps/home/.astro/
