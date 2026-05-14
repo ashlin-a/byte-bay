@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+interface Props { title?: string }
+const { title = 'ByteBay — A quiet, self-hosted file vault' } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
+    .nav-toggle { display: none; background: transparent; border: none; cursor: pointer; padding: 8px; color: var(--color-wabi-text); }
+
+    @media (max-width: 960px) {
+      .nav-root { padding: 14px 24px !important; }
+      .hero-section { padding: 80px 24px 100px !important; }
+      .section-pad { padding: 80px 24px !important; }
+      .preview-section { padding: 48px 24px 100px !important; }
+      .footer-section { padding: 56px 24px 32px !important; }
+      .final-cta-section { padding: 120px 24px !important; }
+      .philosophy-inner { grid-template-columns: 1fr !important; gap: 32px !important; }
+      .selfhost-main { grid-template-columns: 1fr !important; gap: 40px !important; }
+      .trust-header { grid-template-columns: 1fr !important; gap: 24px !important; }
+      .preview-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      .features-grid { grid-template-columns: repeat(2, 1fr) !important; }
+      .trust-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+    }
+
+    @media (max-width: 720px) {
+      .nav-root { padding: 12px 18px !important; }
+      .nav-links { display: none !important; }
+      .nav-signin { display: none !important; }
+      .nav-toggle { display: inline-flex !important; align-items: center; justify-content: center; }
+      .hero-section { padding: 56px 20px 72px !important; }
+      .hero-headline { font-size: clamp(40px, 12vw, 64px) !important; }
+      .hero-cta-row { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+      .hero-cta-row button { width: 100% !important; justify-content: center !important; }
+      .hero-proof { flex-wrap: wrap !important; gap: 16px 20px !important; }
+      .hero-proof-divider { display: none !important; }
+      .section-pad { padding: 64px 20px !important; }
+      .preview-section { padding: 32px 20px 72px !important; }
+      .final-cta-section { padding: 88px 20px !important; }
+      .features-grid { grid-template-columns: 1fr !important; border-radius: 12px !important; }
+      .preview-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+      .preview-chrome { padding: 10px 12px !important; }
+      .preview-topbar { padding: 0 14px !important; gap: 10px !important; }
+      .preview-search-wrap { max-width: none !important; }
+      .preview-body { padding: 16px 14px 20px !important; }
+      .preview-nav { padding: 8px 14px !important; flex-wrap: wrap !important; gap: 6px !important; }
+      .req-row { flex-wrap: wrap !important; gap: 6px !important; }
+      .footer-inner { flex-direction: column !important; align-items: flex-start !important; gap: 24px !important; }
+      .footer-right { align-items: flex-start !important; }
+      .code-pre { font-size: 11.5px !important; padding: 16px 18px !important; }
+      .final-cta-row { flex-direction: column !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+  <slot />
+</body>
+</html>

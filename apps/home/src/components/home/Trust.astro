@@ -1,0 +1,33 @@
+---
+const items = [
+  { kanji: '主', label: 'Your hardware',    body: 'Runs on your home server, NAS, or VPS. Your data sits on a disk you can physically touch. No vendor, no rug-pull.' },
+  { kanji: '静', label: 'Zero phone-home',  body: 'No analytics, no auto-update beacons, no third-party scripts. Block bytebay.io at your router and nothing breaks.' },
+  { kanji: '間', label: 'Plain on disk',    body: 'Files are stored as files — not in a database blob. Your backups are rsync, restic, or a USB drive. Standard tools, standard formats.' },
+];
+---
+
+<section class="section-pad" id="trust" style="padding: 100px 56px; background: var(--color-wabi-text); color: var(--color-wabi-bg); position: relative; overflow: hidden;">
+  <div style="position: absolute; width: 440px; height: 440px; background: var(--color-wabi-accent); opacity: 0.08; bottom: -160px; right: -120px; border-radius: 60% 40% 70% 30% / 50% 60% 40% 60%; pointer-events: none;"></div>
+
+  <div style="max-width: 1080px; margin: 0 auto; position: relative;">
+    <div class="trust-header" style="display: grid; grid-template-columns: auto 1fr; gap: 64px; margin-bottom: 72px; align-items: end;">
+      <div>
+        <div style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-wabi-accent); margin-bottom: 18px;">Quietly serious</div>
+        <h2 style="font-family: var(--font-serif); font-size: 44px; font-weight: 500; line-height: 1.08; letter-spacing: -0.02em;">
+          Your bytes,<br />on <span style="font-style: italic; color: var(--color-wabi-alt);">your metal.</span>
+        </h2>
+      </div>
+      <p style="font-size: 15px; line-height: 1.6; color: rgba(245,240,232,0.65); font-weight: 300; max-width: 360px;">We don't talk about privacy in bold red letters because, when you self-host, it isn't a feature. It's the floor. The server in your closet doesn't have a marketing team.</p>
+    </div>
+
+    <div class="trust-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 64px;">
+      {items.map(({ kanji, label, body }) => (
+        <div style="display: flex; flex-direction: column; gap: 18px;">
+          <div style="font-family: var(--font-serif); font-size: 64px; color: var(--color-wabi-accent); line-height: 1; font-weight: 400;">{kanji}</div>
+          <div style="font-family: var(--font-serif); font-size: 22px; font-weight: 500; letter-spacing: -0.01em;">{label}</div>
+          <div style="font-size: 14.5px; line-height: 1.65; color: rgba(245,240,232,0.7); font-weight: 300;">{body}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

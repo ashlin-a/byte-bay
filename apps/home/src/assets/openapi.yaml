@@ -1,0 +1,782 @@
+openapi: 3.0.0
+info:
+  title: openapi
+  version: 1.0.0
+paths:
+  /api/auth/sign-up:
+    post:
+      summary: Sign Up
+      operationId: users_codename_documents_projects_byte-bay_bruno_01-auth_01-sign-up_bru
+      description: >-
+        Creates a new user account. Generates a unique timestamped email each
+        run via
+
+        the pre-request script so the collection can run repeatedly without
+        conflicts.
+
+        Saves the email to the testEmail var for use in the sign-in step.
+      tags:
+        - 01-auth
+      responses:
+        '200':
+          description: ''
+      requestBody:
+        $ref: '#/components/requestBodies/sign_up'
+  /api/auth/sign-in/email:
+    post:
+      summary: Sign In
+      operationId: users_codename_documents_projects_byte-bay_bruno_01-auth_02-sign-in_bru
+      description: >-
+        Authenticates with email/password. The post-response script extracts the
+
+        better-auth.session_token cookie value and saves it to sessionCookie,
+        which
+
+        all subsequent authenticated requests inject via the Cookie header.
+      tags:
+        - 01-auth
+      responses:
+        '200':
+          description: ''
+      requestBody:
+        $ref: '#/components/requestBodies/sign_in'
+  /api/auth/me:
+    get:
+      summary: Me
+      operationId: users_codename_documents_projects_byte-bay_bruno_01-auth_03-me_bru
+      description: >-
+        Returns the currently authenticated user and session. Useful for
+        verifying the
+
+        session cookie is valid before proceeding to resource endpoints.
+      tags:
+        - 01-auth
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/folders:
+    post:
+      summary: Create Child Folder
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_05-create-child-folder_bru
+      description: |-
+        Creates a nested folder inside the folder created in step 01.
+        Saves childFolderId for use in the move and trash steps.
+        Demonstrates parentFolderId nesting.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/create_child_folder'
+    get:
+      summary: List Folders
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_02-list-folders_bru
+      description: |-
+        Returns all non-trashed folders owned by the authenticated user.
+        Accepts an optional ?parentFolderId= query param to filter by parent.
+        Omitting the param returns all folders regardless of nesting level.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/folders/{{folderId}}:
+    get:
+      summary: Get Folder
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_03-get-folder_bru
+      description: >-
+        Returns a single folder by ID. Enforces ownership — returns 404 if the
+        folder
+
+        belongs to a different user or does not exist. Does not check isTrashed.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+    patch:
+      summary: Rename Folder
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_04-rename-folder_bru
+      description: >-
+        Renames a folder by sending { name } in the PATCH body. The
+        updateFolderSchema
+
+        dispatches to renameFolder service when name is provided, moveFolder
+        when
+
+        parentFolderId is provided. At least one field must be present or 400 is
+        returned.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/rename_folder'
+  /api/folders/{{childFolderId}}:
+    patch:
+      summary: Move Folder
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_06-move-folder_bru
+      description: >-
+        Moves a folder to a new parent by sending { parentFolderId } in the
+        PATCH body.
+
+        Pass null to move to root. The service uses a recursive CTE to detect
+        circular
+
+        moves — moving a folder into its own subtree returns 400.
+
+        This step moves the child folder back to root to test the null case.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/move_folder'
+    delete:
+      summary: Trash Folder
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_02-folders_07-trash-folder_bru
+      description: >-
+        Soft-deletes a folder and all descendants using a recursive CTE.
+
+        Files inside any trashed folder are also marked isTrashed = true.
+
+        This step trashes the child folder only — the parent (folderId) stays
+        alive
+
+        so the move-file step in 03-files can use it as a target.
+      tags:
+        - 02-folders
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/files:
+    post:
+      summary: Initiate Upload
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_01-initiate-upload_bru
+      description: >-
+        Creates the file record in the database and returns a presigned S3 PUT
+        URL.
+
+        The client uploads file bytes directly to that URL — the API never
+        proxies bytes.
+
+        mimeType is validated against an allowlist of ~36 types. sizeBytes max
+        is 5 GiB.
+
+        Saves fileId and uploadUrl vars for use in downstream steps.
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/initiate_upload'
+    get:
+      summary: List Files
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_02-list-files_bru
+      description: |-
+        Returns all non-trashed files owned by the authenticated user.
+        Accepts an optional ?folderId= query param to filter by folder.
+        Files in trashed folders are also excluded.
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/files/{{fileId}}:
+    get:
+      summary: Get File
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_03-get-file_bru
+      description: >-
+        Returns a single file record by ID. Enforces ownership — returns 404 if
+        the file
+
+        belongs to a different user or does not exist.
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+    patch:
+      summary: Move File
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_05-move-file_bru
+      description: >-
+        Moves a file into a different folder or back to the root (folderId:
+        null).
+
+        Target folder must exist, be owned by the same user, and not be trashed.
+
+        Uses the folderId var set by the create-folder step in 02-folders.
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/move_file'
+    delete:
+      summary: Trash File
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_07-teardown_01-trash-file_bru
+      description: >-
+        Soft-deletes the file created in the files section. Runs before sign-out
+        so the
+
+        file is still owned by the authenticated user. Trashed files are
+        excluded from
+
+        GET /api/files listings but remain in the database.
+      tags:
+        - 07-teardown
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/files/{{fileId}}/download-url:
+    get:
+      summary: Get Download URL
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_04-get-download-url_bru
+      description: >-
+        Generates a short-lived presigned S3 GET URL for the file's current
+        version.
+
+        The URL can be used to download the file directly from S3 without
+        authentication.
+
+        TTL is controlled by the PRESIGNED_URL_TTL env var (default 3600s).
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/files/{{fileId}}/finalize:
+    post:
+      summary: Finalize Upload
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_06-finalize-upload_bru
+      description: >-
+        Confirms that the file bytes were successfully uploaded to S3 and marks
+
+        uploadStatus = complete. Must be called after the direct S3 PUT.
+
+
+        Bruno cannot perform the S3 PUT step (presigned URL requires real
+        bytes),
+
+        so this request returns 422 in the collection run — the S3 object is
+        absent.
+
+
+        Errors:
+
+        - 404: file not found or not owned by caller
+
+        - 422: S3 object absent (upload to uploadUrl was not completed)
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/files/{{fileId}}/versions:
+    get:
+      summary: List Versions
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_03-files_07-list-versions_bru
+      description: >-
+        Returns the version history for a file. Currently returns 501 — not yet
+        implemented.
+      tags:
+        - 03-files
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/shared-links:
+    post:
+      summary: Create Shared Link
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_04-shared-links_01-create-shared-link_bru
+      description: >-
+        Creates a shareable link for a file. accessLevel is currently always
+        "view".
+
+        Optional fields: expiresAt (ISO 8601 datetime), maxDownloads
+        (1–1,000,000).
+
+        Returns the link record including the token used to resolve it publicly.
+
+        Saves sharedLinkToken and sharedLinkId vars for downstream steps.
+      tags:
+        - 04-shared-links
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/create_shared_link'
+  /api/shared-links/{{sharedLinkToken}}:
+    get:
+      summary: Resolve Shared Link
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_04-shared-links_02-resolve-shared-link_bru
+      description: >-
+        Public endpoint — no authentication required. Looks up a shared link by
+        its token
+
+        and returns the file name, MIME type, and a presigned S3 download URL.
+
+        Returns 404 if the token does not exist, 410 Gone if the link is expired
+        or revoked,
+
+        or if maxDownloads has been reached.
+      tags:
+        - 04-shared-links
+      responses:
+        '200':
+          description: ''
+  /api/shared-links/{{sharedLinkId}}:
+    delete:
+      summary: Revoke Shared Link
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_04-shared-links_03-revoke-shared-link_bru
+      description: >-
+        Permanently revokes a shared link by ID. Requires authentication and
+        ownership.
+
+        After revocation, resolving the token returns 410 Gone.
+
+        Uses sharedLinkId (the UUID primary key), not the token.
+      tags:
+        - 04-shared-links
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+  /api/users/me:
+    get:
+      summary: Get Me
+      operationId: users_codename_documents_projects_byte-bay_bruno_05-users_01-get-me_bru
+      description: >-
+        Returns the authenticated user's profile (id, name, email, image,
+        createdAt).
+
+        Enforces auth — returns 401 without a valid session cookie.
+      tags:
+        - 05-users
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+    patch:
+      summary: Update Me
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_05-users_02-update-me_bru
+      description: |-
+        Updates the authenticated user's profile. Both fields are optional.
+        - name: string 1–255 chars
+        - image: valid URL, max 2048 chars
+
+        Returns the updated user record.
+      tags:
+        - 05-users
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/update_me'
+  /api/auth/sign-out:
+    post:
+      summary: Sign Out
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_07-teardown_02-sign-out_bru
+      description: >-
+        Signs out the current session. Better Auth requires the Origin header on
+        this route or it returns 403.
+
+        Runs last to keep the session cookie valid throughout the entire
+        collection run.
+      tags:
+        - 07-teardown
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+        - name: Origin
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: '{{baseUrl}}'
+  /api/audit-events:
+    get:
+      summary: List Audit Events
+      operationId: >-
+        users_codename_documents_projects_byte-bay_bruno_06-audit-events_01-list-audit-events_bru
+      description: >-
+        Returns a paginated list of audit events for the authenticated user.
+
+        Query params: fileId (UUID), action (string), from/to (ISO 8601), limit
+        (1–100, default 50), offset (default 0).
+
+        Events are emitted on all write operations: file.upload, file.move,
+        file.trash,
+
+        folder.create, folder.rename, folder.move, folder.trash.
+
+        By this point in the collection run several events should be present.
+      tags:
+        - 06-audit-events
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: better-auth.session_token={{sessionCookie}}
+servers:
+  - url: http://localhost:3000
+    description: Base Server
+  - url: http://localhost:3000
+    description: local
+components:
+  schemas:
+    sign_up:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      example:
+        name: Test User
+        email: '{{testEmail}}'
+        password: '{{$dotenv TEST_PASSWORD}}'
+    sign_in:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      example:
+        email: '{{testEmail}}'
+        password: '{{$dotenv TEST_PASSWORD}}'
+    create_folder:
+      type: object
+      properties:
+        name:
+          type: string
+      example:
+        name: My Documents
+    rename_folder:
+      type: object
+      properties:
+        name:
+          type: string
+      example:
+        name: Work
+    create_child_folder:
+      type: object
+      properties:
+        name:
+          type: string
+        parentFolderId:
+          type: string
+      example:
+        name: Archive
+        parentFolderId: '{{folderId}}'
+    move_folder:
+      type: object
+      properties:
+        parentFolderId:
+          type: string
+          nullable: true
+      example:
+        parentFolderId: null
+    initiate_upload:
+      type: object
+      properties:
+        name:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+      example:
+        name: test.txt
+        mimeType: text/plain
+        sizeBytes: 15
+    move_file:
+      type: object
+      properties:
+        folderId:
+          type: string
+      example:
+        folderId: '{{folderId}}'
+    create_shared_link:
+      type: object
+      properties:
+        fileId:
+          type: string
+        accessLevel:
+          type: string
+        maxDownloads:
+          type: integer
+      example:
+        fileId: '{{fileId}}'
+        accessLevel: view
+        maxDownloads: 10
+    update_me:
+      type: object
+      properties:
+        name:
+          type: string
+      example:
+        name: Test User
+  requestBodies:
+    sign_up:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/sign_up'
+      description: ''
+      required: true
+    sign_in:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/sign_in'
+      description: ''
+      required: true
+    create_folder:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_folder'
+      description: ''
+      required: true
+    rename_folder:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/rename_folder'
+      description: ''
+      required: true
+    create_child_folder:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_child_folder'
+      description: ''
+      required: true
+    move_folder:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/move_folder'
+      description: ''
+      required: true
+    initiate_upload:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/initiate_upload'
+      description: ''
+      required: true
+    move_file:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/move_file'
+      description: ''
+      required: true
+    create_shared_link:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_shared_link'
+      description: ''
+      required: true
+    update_me:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/update_me'
+      description: ''
+      required: true
+  securitySchemes: {}

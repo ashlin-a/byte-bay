@@ -1,0 +1,156 @@
+---
+const tabs = [
+  { id: 'compose', label: 'docker compose' },
+  { id: 'env',     label: '.env' },
+  { id: 'ops',     label: 'day-2 ops' },
+];
+
+const snippets: Record<string, string> = {
+  compose: `# clone & start — that's the whole install
+git clone https://github.com/bytebay/bytebay.git
+cd bytebay
+cp .env.example .env
+docker compose up -d
+
+# four containers come up:
+#   bytebay   · the app          (port 3000)
+#   postgres  · metadata DB      (port 5432)
+#   rustfs    · S3-compatible    (ports 9000/9001)
+#   caddy     · reverse proxy    (port 80)`,
+
+  env: `# .env — the only file you usually touch
+BYTEBAY_BASE_URL=https://files.example.com
+POSTGRES_PASSWORD=change-me
+
+# S3-compatible storage (defaults point at bundled RustFS)
+AWS_ENDPOINT_URL=http://rustfs:9000
+AWS_ACCESS_KEY_ID=bytebay
+AWS_SECRET_ACCESS_KEY=change-me-too
+AWS_REGION=us-east-1
+S3_BUCKET=bytebay`,
+
+  ops: `# day-to-day
+docker compose ps              # what's running
+docker compose logs -f bytebay # tail the app
+docker compose pull && \\
+  docker compose up -d         # upgrade in place
+
+# backup is two things:
+#   1. pg_dump from the postgres container
+#   2. the RustFS / S3 bucket (rclone, restic, aws s3 sync…)
+# restore is the same two things, in reverse.`,
+};
+
+const storage = [
+  { name: 'RustFS', tag: 'bundled',  note: 'Included in docker-compose.yml. Zero config for local / homelab use.' },
+  { name: 'MinIO',  tag: 'drop-in',  note: 'Drop-in replacement. Set AWS_ENDPOINT_URL + credentials and go.' },
+  { name: 'AWS S3', tag: 'cloud',    note: 'Remove AWS_ENDPOINT_URL, use real AWS credentials. Same app, your bucket.' },
+];
+---
+
+<section class="section-pad" id="install" style="padding: 120px 56px; position: relative; overflow: hidden;">
+  <div style="position: absolute; width: 380px; height: 380px; background: var(--color-wabi-accent); opacity: 0.06; top: 60px; left: -120px; border-radius: 60% 40% 70% 30% / 50% 60% 40% 60%; pointer-events: none;"></div>
+
+  <div style="max-width: 1180px; margin: 0 auto; position: relative;">
+    <div style="text-align: center; margin-bottom: 72px;">
+      <div style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-wabi-muted); margin-bottom: 20px;">Self-host</div>
+      <h2 style="font-family: var(--font-serif); font-size: 52px; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; color: var(--color-wabi-text); margin-bottom: 16px;">
+        Up in <span style="font-style: italic; color: var(--color-wabi-alt);">one command.</span>
+      </h2>
+      <p style="font-size: 16px; color: var(--color-wabi-text-soft); max-width: 580px; margin: 0 auto; font-weight: 300; line-height: 1.6;">
+        One repo, one <code style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; color: var(--color-wabi-accent);">docker compose up -d</code>, four containers. No Bun, Node.js, or PostgreSQL installation needed — Docker Compose handles everything.
+      </p>
+    </div>
+
+    <div class="selfhost-main" style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: start;">
+
+      <!-- code card -->
+      <div style="background: var(--color-wabi-text); color: #E8E2D6; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 80px -32px rgba(42,37,32,0.32), 0 4px 16px rgba(42,37,32,0.06);">
+        <div style="display: flex; align-items: center; gap: 4px; padding: 10px 12px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.06);">
+          {tabs.map(t => (
+            <button
+              class="code-tab"
+              data-tab={t.id}
+              style={`padding: 6px 12px; border-radius: 6px; border: none; background: ${t.id === 'compose' ? 'rgba(90,110,76,0.22)' : 'transparent'}; color: ${t.id === 'compose' ? '#E8E2D6' : 'rgba(232,226,214,0.5)'}; font-size: 12px; cursor: pointer; font-family: ui-monospace, 'SF Mono', Menlo, monospace;`}
+            >{t.label}</button>
+          ))}
+          <button id="copy-btn" style="margin-left: auto; padding: 6px 12px; background: transparent; color: rgba(232,226,214,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; font-size: 11px; cursor: pointer; font-family: var(--font-sans); display: flex; align-items: center; gap: 6px;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        {Object.entries(snippets).map(([id, code]) => (
+          <pre
+            class="code-pre code-panel"
+            data-panel={id}
+            style={`margin: 0; padding: 22px 24px; font-size: 13px; line-height: 1.65; font-family: ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre; overflow-x: auto; color: #D8CFBE; display: ${id === 'compose' ? 'block' : 'none'};`}
+          >{code}</pre>
+        ))}
+      </div>
+
+      <!-- right column -->
+      <div>
+        <div style="font-family: var(--font-serif); font-size: 28px; font-weight: 500; color: var(--color-wabi-text); margin-bottom: 12px; letter-spacing: -0.01em;">Minimum requirements</div>
+        <p style="font-size: 15px; color: var(--color-wabi-text-soft); line-height: 1.6; font-weight: 300; margin-bottom: 28px;">Modest. Run it on a Raspberry Pi 4, a $5 VPS, an old laptop, or the corner of a homelab cluster. If the box runs Docker, it runs ByteBay.</p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px;">
+          {[
+            ['Docker', 'Docker Engine + Compose v2'],
+            ['RAM',    '1 GB min · 2 GB recommended (4 containers)'],
+            ['Disk',   'Your storage needs · images ~500 MB'],
+            ['OS',     'Linux · macOS · Windows + Docker Desktop'],
+            ['Ports',  '80 · 3000 · 5432 · 9000 · 9001 (configurable)'],
+          ].map(([key, val]) => (
+            <div class="req-row" style="display: flex; align-items: baseline; gap: 14px; font-size: 13.5px; color: var(--color-wabi-text-soft); line-height: 1.4; padding-bottom: 10px; border-bottom: 1px dashed var(--color-wabi-border);">
+              <span style="color: var(--color-wabi-muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; min-width: 96px;">{key}</span>
+              <span style="flex: 1; color: var(--color-wabi-text); font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px;">{val}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-wabi-muted); margin-bottom: 14px;">Storage — any S3-compatible target</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          {storage.map(({ name, tag, note }) => (
+            <div style="background: var(--color-wabi-surface); border: 1px solid var(--color-wabi-border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; align-items: baseline; gap: 10px;">
+                <span style="font-size: 14px; color: var(--color-wabi-text); font-weight: 500;">{name}</span>
+                <span style="font-size: 10.5px; color: var(--color-wabi-accent); letter-spacing: 0.12em; text-transform: uppercase;">{tag}</span>
+              </div>
+              <span style="font-size: 12.5px; color: var(--color-wabi-text-soft); line-height: 1.5; font-weight: 300;">{note}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.code-tab');
+  const panels = document.querySelectorAll<HTMLPreElement>('.code-panel');
+  const copyBtn = document.getElementById('copy-btn')!;
+
+  function activate(id: string) {
+    tabs.forEach(t => {
+      const active = t.dataset.tab === id;
+      t.style.background = active ? 'rgba(90,110,76,0.22)' : 'transparent';
+      t.style.color = active ? '#E8E2D6' : 'rgba(232,226,214,0.5)';
+    });
+    panels.forEach(p => {
+      p.style.display = p.dataset.panel === id ? 'block' : 'none';
+    });
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => activate(t.dataset.tab!)));
+
+  copyBtn.addEventListener('click', () => {
+    const active = document.querySelector<HTMLPreElement>('.code-panel[style*="block"]');
+    if (active?.textContent) {
+      navigator.clipboard?.writeText(active.textContent);
+      copyBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 14 14" fill="none"><polyline points="2,7.5 5.5,11 12,3.5" stroke="#5A6E4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied`;
+      setTimeout(() => {
+        copyBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy`;
+      }, 1600);
+    }
+  });
+</script>

@@ -1,0 +1,130 @@
+---
+const folders = [
+  { name: 'Letters',     meta: '14 items' },
+  { name: 'Photography', meta: '86 items' },
+  { name: 'Tea Ceremony',meta: '23 items' },
+  { name: 'Garden plans',meta: '9 items' },
+  { name: 'Archive',     meta: '142 items' },
+  { name: '2026',        meta: '52 items' },
+];
+const files = [
+  { type: 'pdf',     name: 'Lease.pdf',   meta: '2.4 MB' },
+  { type: 'image',   name: 'Kintsugi.png',meta: '840 KB' },
+  { type: 'video',   name: 'Stream.mp4',  meta: '128 MB' },
+  { type: 'doc',     name: 'Notes.docx',  meta: '56 KB' },
+  { type: 'archive', name: 'Spring.zip',  meta: '340 MB' },
+  { type: 'doc',     name: 'Haiku.txt',   meta: '12 KB' },
+];
+const colors: Record<string, string> = { pdf: '#B85A4A', image: '#5A7A9E', video: '#7A6A9E', doc: '#5A8A7E', archive: '#9E8A5A', folder: '#5A6E4C' };
+---
+
+<section class="preview-section" id="preview" style="padding: 60px 56px 140px; position: relative; overflow: hidden;">
+  <div style="position: absolute; width: 340px; height: 340px; background: var(--color-wabi-alt); opacity: 0.06; top: 80px; right: -120px; border-radius: 40% 60% 30% 70% / 60% 40% 60% 40%; pointer-events: none;"></div>
+
+  <div style="max-width: 1180px; margin: 0 auto; position: relative;">
+    <div style="text-align: center; margin-bottom: 56px;">
+      <div style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-wabi-muted); margin-bottom: 20px;">A look inside</div>
+      <h2 style="font-family: var(--font-serif); font-size: 52px; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; color: var(--color-wabi-text); max-width: 760px; margin: 0 auto 16px;">
+        An interface that <span style="font-style: italic; color: var(--color-wabi-accent);">steps back</span>.
+      </h2>
+      <p style="font-size: 16px; color: var(--color-wabi-text-soft); max-width: 540px; margin: 0 auto; font-weight: 300; line-height: 1.55;">Paper-warm surfaces. A serif for the things you'll remember; a sans for everything else. No dashboards, no streaks, no celebratory confetti.</p>
+    </div>
+
+    <!-- browser frame -->
+    <div style="background: var(--color-wabi-bg); border: 1px solid var(--color-wabi-border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 80px -32px rgba(42,37,32,0.22), 0 4px 16px rgba(42,37,32,0.04);">
+
+      <!-- chrome bar -->
+      <div class="preview-chrome" style="display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: var(--color-wabi-surface); border-bottom: 1px solid var(--color-wabi-border);">
+        <div style="width: 11px; height: 11px; border-radius: 50%; background: #E8B8AC;"></div>
+        <div style="width: 11px; height: 11px; border-radius: 50%; background: #E8D9AC;"></div>
+        <div style="width: 11px; height: 11px; border-radius: 50%; background: #B8D0B0;"></div>
+        <div style="flex: 1; margin-left: 18px; padding: 5px 14px; background: var(--color-wabi-bg); border-radius: 14px; font-size: 11px; color: var(--color-wabi-muted); font-family: monospace; border: 1px solid var(--color-wabi-border);">bytebay.home.arpa/files/design-assets</div>
+      </div>
+
+      <!-- app topbar -->
+      <div class="preview-topbar" style="display: flex; align-items: center; gap: 16px; padding: 0 24px; height: 52px; border-bottom: 1px solid var(--color-wabi-border); background: var(--color-wabi-surface);">
+        <span style="font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: -0.3px; flex-shrink: 0;">ByteBay</span>
+        <div class="preview-search-wrap" style="flex: 1; max-width: 320px; position: relative;">
+          <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%);" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8A8278" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input style="width: 100%; padding: 6px 12px 6px 30px; border: 1px solid var(--color-wabi-border); border-radius: 18px; background: var(--color-wabi-bg); font-size: 12px; color: var(--color-wabi-muted); font-family: inherit;" placeholder="Search files and folders…" readonly />
+        </div>
+        <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--color-wabi-accent); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; flex-shrink: 0;">Y</div>
+      </div>
+
+      <!-- breadcrumb nav -->
+      <div class="preview-nav" style="display: flex; align-items: center; gap: 8px; padding: 8px 24px; border-bottom: 1px solid var(--color-wabi-border); background: var(--color-wabi-surface); font-size: 12px; color: var(--color-wabi-muted);">
+        <span style="color: var(--color-wabi-accent);">Home</span>
+        <span style="color: var(--color-wabi-border);">/</span>
+        <span style="color: var(--color-wabi-text);">Design Assets</span>
+        <span style="flex: 1;"></span>
+        <button style="padding: 5px 12px; border: 1px solid var(--color-wabi-border); border-radius: 6px; background: transparent; color: var(--color-wabi-text); font-size: 11.5px; cursor: pointer;">New folder</button>
+        <button style="padding: 5px 12px; border: none; border-radius: 6px; background: var(--color-wabi-text); color: var(--color-wabi-bg); font-size: 11.5px; cursor: pointer;">Upload</button>
+      </div>
+
+      <!-- file browser body -->
+      <div class="preview-body" style="padding: 20px 24px 28px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="font-size: 10.5px; color: var(--color-wabi-muted); letter-spacing: 0.08em; text-transform: uppercase;">Folders</div>
+        <div class="preview-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;">
+          {folders.map(f => (
+            <div style="background: var(--color-wabi-surface); border: 1px solid var(--color-wabi-border); border-radius: 10px; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M2 8C2 6.9 2.9 6 4 6H10L12 8H20C21.1 8 22 8.9 22 10V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V8Z" fill="#5A6E4C" fill-opacity="0.2" stroke="#5A6E4C" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <div>
+                <div style="font-size: 12.5px; color: var(--color-wabi-text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{f.name}</div>
+                <div style="font-size: 10.5px; color: var(--color-wabi-muted); margin-top: 2px;">{f.meta}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style="font-size: 10.5px; color: var(--color-wabi-muted); letter-spacing: 0.08em; text-transform: uppercase;">Files</div>
+        <div class="preview-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;">
+          {files.map(({ type, name, meta }) => {
+            const c = colors[type] ?? '#6B6560';
+            return (
+              <div style="background: var(--color-wabi-surface); border: 1px solid var(--color-wabi-border); border-radius: 10px; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px;">
+                {type === 'pdf' && (
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <path d="M14 2L20 8V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2H14Z" fill={c} fill-opacity="0.12" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M14 2V8H20" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                    <text x="8" y="17" font-size="5" fill={c} font-weight="700" font-family="sans-serif">PDF</text>
+                  </svg>
+                )}
+                {type === 'image' && (
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="18" height="18" rx="3" fill={c} fill-opacity="0.12" stroke={c} stroke-width="1.5"/>
+                    <circle cx="8.5" cy="8.5" r="2" fill={c} fill-opacity="0.6"/>
+                    <path d="M3 15L8 10L12 14L15 11L21 17" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                )}
+                {type === 'video' && (
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="5" width="14" height="14" rx="2" fill={c} fill-opacity="0.12" stroke={c} stroke-width="1.5"/>
+                    <path d="M16 9L22 6V18L16 15V9Z" fill={c} fill-opacity="0.2" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                )}
+                {(type === 'doc') && (
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <path d="M14 2L20 8V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2H14Z" fill={c} fill-opacity="0.12" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M14 2V8H20" stroke={c} stroke-width="1.5" stroke-linejoin="round"/>
+                    <line x1="8" y1="13" x2="16" y2="13" stroke={c} stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="8" y1="17" x2="13" y2="17" stroke={c} stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                )}
+                {type === 'archive' && (
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="5" width="18" height="16" rx="2" fill={c} fill-opacity="0.12" stroke={c} stroke-width="1.5"/>
+                    <rect x="3" y="3" width="18" height="4" rx="1" fill={c} fill-opacity="0.25" stroke={c} stroke-width="1.5"/>
+                  </svg>
+                )}
+                <div>
+                  <div style="font-size: 12.5px; color: var(--color-wabi-text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{name}</div>
+                  <div style="font-size: 10.5px; color: var(--color-wabi-muted); margin-top: 2px;">{meta}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

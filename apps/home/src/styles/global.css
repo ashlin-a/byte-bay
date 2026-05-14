@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@repo/theme/theme.css";
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  background: var(--color-wabi-bg);
+  color: var(--color-wabi-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-wabi-accent);
+  color: var(--color-wabi-bg);
+}
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--color-wabi-surface); }
+::-webkit-scrollbar-thumb { background: var(--color-wabi-border); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-wabi-muted); }
