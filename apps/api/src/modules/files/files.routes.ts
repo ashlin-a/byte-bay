@@ -9,6 +9,7 @@ const router: Router = Router();
 router.use(requireAuth);
 
 router.get('/', filesController.listFiles);
+router.get('/trash', filesController.listTrashedFiles);
 router.post(
   '/',
   express.json(),

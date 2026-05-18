@@ -6,6 +6,7 @@ import type {
 } from './folders.interfaces.js';
 
 const mockListFolders = mock<() => Promise<unknown[]>>(async () => []);
+const mockListTrashedFolders = mock<() => Promise<unknown[]>>(async () => []);
 const mockCreateFolder = mock<() => Promise<unknown>>(async () => null);
 const mockGetFolder = mock<() => Promise<unknown>>(async () => null);
 const mockRenameFolder = mock<() => Promise<unknown>>(async () => null);
@@ -14,6 +15,7 @@ const mockTrashFolder = mock<() => Promise<unknown>>(async () => null);
 
 mock.module('./folders.service.js', () => ({
   listFolders: mockListFolders,
+  listTrashedFolders: mockListTrashedFolders,
   createFolder: mockCreateFolder,
   getFolder: mockGetFolder,
   renameFolder: mockRenameFolder,
@@ -21,8 +23,14 @@ mock.module('./folders.service.js', () => ({
   trashFolder: mockTrashFolder,
 }));
 
-const { listFolders, createFolder, getFolder, updateFolder, trashFolder } =
-  await import('./folders.controller.js');
+const {
+  listFolders,
+  listTrashedFolders,
+  createFolder,
+  getFolder,
+  updateFolder,
+  trashFolder,
+} = await import('./folders.controller.js');
 
 // --- Helpers -----------------------------------------------------------------
 
@@ -47,6 +55,7 @@ const mockFolder = {
 beforeEach(() => {
   (next as ReturnType<typeof mock>).mockClear();
   mockListFolders.mockClear();
+  mockListTrashedFolders.mockClear();
   mockCreateFolder.mockClear();
   mockGetFolder.mockClear();
   mockRenameFolder.mockClear();
@@ -70,6 +79,28 @@ describe('listFolders', () => {
     mockListFolders.mockRejectedValueOnce(new Error('db'));
     const { res } = makeRes();
     await listFolders({ query: {} } as Request, res, next);
+    expect(next).toHaveBeenCalled();
+  });
+});
+
+// --- listTrashedFolders ------------------------------------------------------
+
+describe('listTrashedFolders', () => {
+  it('responds 200 with trashed folder array', async () => {
+    const trashed = { ...mockFolder, isTrashed: true };
+    mockListTrashedFolders.mockResolvedValueOnce([trashed]);
+
+    const { res, status, json } = makeRes();
+    await listTrashedFolders({} as Request, res, next);
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: [trashed] });
+  });
+
+  it('delegates error to next', async () => {
+    mockListTrashedFolders.mockRejectedValueOnce(new Error('db'));
+    const { res } = makeRes();
+    await listTrashedFolders({} as Request, res, next);
     expect(next).toHaveBeenCalled();
   });
 });

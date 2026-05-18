@@ -12,6 +12,7 @@ const router: Router = Router();
 router.use(requireAuth);
 
 router.get('/', foldersController.listFolders);
+router.get('/trash', foldersController.listTrashedFolders);
 router.post(
   '/',
   express.json(),

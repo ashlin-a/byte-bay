@@ -24,6 +24,15 @@ export const listFolders = async (ownerId: string, parentFolderId?: string) => {
     .where(and(...conditions));
 };
 
+export const listTrashedFolders = async (ownerId: string) => {
+  return db
+    .select()
+    .from(foldersTable)
+    .where(
+      and(eq(foldersTable.ownerId, ownerId), eq(foldersTable.isTrashed, true)),
+    );
+};
+
 export const createFolder = async (
   ownerId: string,
   input: CreateFolderInput,

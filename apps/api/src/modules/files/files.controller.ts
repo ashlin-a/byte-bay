@@ -31,6 +31,20 @@ export const listFiles = async (
   }
 };
 
+export const listTrashedFiles = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = getSession(res);
+    const files = await filesService.listTrashedFiles(userId);
+    res.status(200).json({ success: true, data: files });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getFile = async (
   req: Request<{ id: string }>,
   res: Response,

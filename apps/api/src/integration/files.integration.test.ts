@@ -204,6 +204,65 @@ describe('GET /api/files', () => {
   });
 });
 
+// --- GET /api/files/trash ----------------------------------------------------
+
+describe('GET /api/files/trash', () => {
+  it('401 when unauthenticated', async () => {
+    const res = await request(app).get('/api/files/trash');
+    expect(res.status).toBe(401);
+  });
+
+  it('200 with empty array when nothing trashed', async () => {
+    const res = await request(app)
+      .get('/api/files/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('200 returns only trashed files', async () => {
+    const live = await createAndFinalizeFile({ name: 'keep.txt' });
+    const toTrash = await createAndFinalizeFile({ name: 'gone.txt' });
+
+    await request(app)
+      .delete(`/api/files/${toTrash.file.id}`)
+      .set('Cookie', sessionCookie);
+
+    const res = await request(app)
+      .get('/api/files/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].id).toBe(toTrash.file.id);
+    expect(res.body.data[0].isTrashed).toBe(true);
+
+    // Sanity: live file still in normal list, not in trash list
+    const liveList = await request(app)
+      .get('/api/files')
+      .set('Cookie', sessionCookie);
+    expect(liveList.body.data).toHaveLength(1);
+    expect(liveList.body.data[0].id).toBe(live.file.id);
+  });
+
+  it('200 excludes pending (non-finalized) trashed files', async () => {
+    // Pending file (created but not finalized)
+    const pending = await createFile({ name: 'pending.txt' });
+    await request(app)
+      .delete(`/api/files/${pending.file.id}`)
+      .set('Cookie', sessionCookie);
+
+    const res = await request(app)
+      .get('/api/files/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+  });
+});
+
 // --- GET /api/files/:id ------------------------------------------------------
 
 describe('GET /api/files/:id', () => {

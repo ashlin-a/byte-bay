@@ -31,6 +31,20 @@ export const listFolders = async (
   }
 };
 
+export const listTrashedFolders = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = getSession(res);
+    const folders = await foldersService.listTrashedFolders(userId);
+    res.status(200).json({ success: true, data: folders });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const createFolder = async (
   req: Request<object, object, CreateFolderInput>,
   res: Response,

@@ -85,6 +85,7 @@ const {
   getFile,
   initiateUpload,
   listFiles,
+  listTrashedFiles,
   moveFile,
   trashFile,
   finalizeUpload,
@@ -172,6 +173,22 @@ describe('listFiles', () => {
     mockWhere.mockResolvedValueOnce([mockFile]);
     const result = await listFiles('user-1');
     expect(result).toEqual([mockFile]);
+  });
+});
+
+describe('listTrashedFiles', () => {
+  beforeEach(clearDbMocks);
+
+  it('returns empty array when no trashed files', async () => {
+    const result = await listTrashedFiles('user-1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns trashed files for the user', async () => {
+    const trashed = { ...mockFile, isTrashed: true };
+    mockWhere.mockResolvedValueOnce([trashed]);
+    const result = await listTrashedFiles('user-1');
+    expect(result).toEqual([trashed]);
   });
 });
 

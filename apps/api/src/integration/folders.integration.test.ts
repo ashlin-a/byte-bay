@@ -167,6 +167,65 @@ describe('GET /api/folders', () => {
   });
 });
 
+// --- GET /api/folders/trash --------------------------------------------------
+
+describe('GET /api/folders/trash', () => {
+  it('401 when unauthenticated', async () => {
+    const res = await request(app).get('/api/folders/trash');
+    expect(res.status).toBe(401);
+  });
+
+  it('200 with empty array when nothing trashed', async () => {
+    const res = await request(app)
+      .get('/api/folders/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('200 returns only trashed folders', async () => {
+    const keep = await createFolder('Keep');
+    const gone = await createFolder('Gone');
+
+    await request(app)
+      .delete(`/api/folders/${gone.id}`)
+      .set('Cookie', sessionCookie);
+
+    const res = await request(app)
+      .get('/api/folders/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].id).toBe(gone.id);
+    expect(res.body.data[0].isTrashed).toBe(true);
+
+    // Sanity: live folder excluded
+    const ids = (res.body.data as Array<{ id: string }>).map((f) => f.id);
+    expect(ids).not.toContain(keep.id);
+  });
+
+  it('200 includes nested folders cascaded into trash', async () => {
+    const parent = await createFolder('Parent');
+    const child = await createFolder('Child', parent.id);
+
+    await request(app)
+      .delete(`/api/folders/${parent.id}`)
+      .set('Cookie', sessionCookie);
+
+    const res = await request(app)
+      .get('/api/folders/trash')
+      .set('Cookie', sessionCookie);
+
+    expect(res.status).toBe(200);
+    const ids = (res.body.data as Array<{ id: string }>).map((f) => f.id);
+    expect(ids).toContain(parent.id);
+    expect(ids).toContain(child.id);
+  });
+});
+
 // --- GET /api/folders/:id ----------------------------------------------------
 
 describe('GET /api/folders/:id', () => {

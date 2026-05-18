@@ -150,6 +150,19 @@ export const listFiles = async (userId: string, folderId?: string) => {
     .where(and(...conditions));
 };
 
+export const listTrashedFiles = async (userId: string) => {
+  return db
+    .select()
+    .from(filesTable)
+    .where(
+      and(
+        eq(filesTable.ownerId, userId),
+        eq(filesTable.isTrashed, true),
+        eq(filesTable.uploadStatus, 'complete'),
+      ),
+    );
+};
+
 export const finalizeUpload = async (fileId: string, userId: string) => {
   const [pending] = await db
     .select()

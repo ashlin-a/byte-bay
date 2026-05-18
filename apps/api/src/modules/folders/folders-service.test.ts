@@ -38,6 +38,7 @@ mock.module('../audit-events/audit-events.service.js', () => ({
 
 const {
   listFolders,
+  listTrashedFolders,
   createFolder,
   getFolder,
   renameFolder,
@@ -96,6 +97,22 @@ describe('listFolders', () => {
     mockWhere.mockResolvedValueOnce([mockFolder]);
     const result = await listFolders('user-1');
     expect(result).toEqual([mockFolder]);
+  });
+});
+
+describe('listTrashedFolders', () => {
+  beforeEach(clearSelectMocks);
+
+  it('returns empty array when no trashed folders', async () => {
+    const result = await listTrashedFolders('user-1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns trashed folders for owner', async () => {
+    const trashed = { ...mockFolder, isTrashed: true };
+    mockWhere.mockResolvedValueOnce([trashed]);
+    const result = await listTrashedFolders('user-1');
+    expect(result).toEqual([trashed]);
   });
 });
 

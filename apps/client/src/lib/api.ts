@@ -171,6 +171,7 @@ export interface UpdateFolderInput {
 export const foldersApi = {
   list: (parentFolderId?: string) =>
     get(z.array(FolderSchema), '/folders', { parentFolderId }),
+  listTrashed: () => get(z.array(FolderSchema), '/folders/trash'),
   create: (body: CreateFolderInput) => post(FolderSchema, '/folders', body),
   get: (id: string) => get(FolderSchema, `/folders/${id}`),
   update: (id: string, body: UpdateFolderInput) =>
@@ -190,6 +191,7 @@ export interface InitiateUploadInput {
 export const filesApi = {
   list: (folderId?: string) =>
     get(z.array(FileRecordSchema), '/files', { folderId }),
+  listTrashed: () => get(z.array(FileRecordSchema), '/files/trash'),
   initiateUpload: (body: InitiateUploadInput) =>
     post(InitiateUploadResultSchema, '/files', body),
   get: (id: string) => get(FileRecordSchema, `/files/${id}`),

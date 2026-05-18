@@ -6,6 +6,7 @@ const mockInitiateUpload = mock(async () => ({
   uploadUrl: 'https://presigned.example.com/upload',
 }));
 const mockListFiles = mock<() => Promise<unknown[]>>(async () => []);
+const mockListTrashedFiles = mock<() => Promise<unknown[]>>(async () => []);
 const mockGetFile = mock<() => Promise<unknown>>(async () => null);
 const mockGetDownloadUrl = mock<() => Promise<unknown>>(async () => null);
 const mockMoveFile = mock<() => Promise<unknown>>(async () => null);
@@ -15,6 +16,7 @@ const mockFinalizeUpload = mock<() => Promise<unknown>>(async () => null);
 mock.module('./files.service.js', () => ({
   initiateUpload: mockInitiateUpload,
   listFiles: mockListFiles,
+  listTrashedFiles: mockListTrashedFiles,
   getFile: mockGetFile,
   getDownloadUrl: mockGetDownloadUrl,
   moveFile: mockMoveFile,
@@ -27,6 +29,7 @@ const {
   getFile,
   initiateUpload,
   listFiles,
+  listTrashedFiles,
   moveFile,
   trashFile,
   finalizeUpload,
@@ -48,6 +51,7 @@ beforeEach(() => {
   (next as ReturnType<typeof mock>).mockClear();
   mockInitiateUpload.mockClear();
   mockListFiles.mockClear();
+  mockListTrashedFiles.mockClear();
   mockGetFile.mockClear();
   mockGetDownloadUrl.mockClear();
   mockMoveFile.mockClear();
@@ -104,6 +108,28 @@ describe('listFiles', () => {
     mockListFiles.mockRejectedValueOnce(new Error('db error'));
     const { res } = makeRes();
     await listFiles({ query: {} } as Request, res, next);
+    expect(next).toHaveBeenCalled();
+  });
+});
+
+// --- listTrashedFiles --------------------------------------------------------
+
+describe('listTrashedFiles', () => {
+  it('responds 200 with trashed file array', async () => {
+    const files = [{ id: '1', isTrashed: true }];
+    mockListTrashedFiles.mockResolvedValueOnce(files);
+
+    const { res, status, json } = makeRes();
+    await listTrashedFiles({} as Request, res, next);
+
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({ success: true, data: files });
+  });
+
+  it('delegates error to next', async () => {
+    mockListTrashedFiles.mockRejectedValueOnce(new Error('db error'));
+    const { res } = makeRes();
+    await listTrashedFiles({} as Request, res, next);
     expect(next).toHaveBeenCalled();
   });
 });

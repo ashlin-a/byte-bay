@@ -17,18 +17,16 @@ export const Route = createFileRoute('/_app/trash')({
 function TrashPage() {
   const navigate = useNavigate();
 
-  const { data: allFolders = [] } = useQuery<Folder[]>({
-    queryKey: ['folders', undefined],
-    queryFn: () => foldersApi.list(undefined),
+  const { data: trashedFolders = [] } = useQuery<Folder[]>({
+    queryKey: ['folders', 'trash'],
+    queryFn: () => foldersApi.listTrashed(),
   });
 
-  const { data: allFiles = [] } = useQuery<FileRecord[]>({
-    queryKey: ['files', undefined],
-    queryFn: () => filesApi.list(undefined),
+  const { data: trashedFiles = [] } = useQuery<FileRecord[]>({
+    queryKey: ['files', 'trash'],
+    queryFn: () => filesApi.listTrashed(),
   });
 
-  const trashedFolders = allFolders.filter((f) => f.isTrashed);
-  const trashedFiles = allFiles.filter((f) => f.isTrashed);
   const total = trashedFolders.length + trashedFiles.length;
 
   return (
