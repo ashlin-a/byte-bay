@@ -55,6 +55,9 @@ export async function initializeBucketCors(): Promise<void> {
       }),
     );
   } catch (err) {
-    console.warn('[s3] Failed to set bucket CORS policy:', err);
+    console.error(
+      '[s3] CORS setup failed — browser uploads will be blocked. Ensure the bucket exists and restart the API.',
+      err,
+    );
   }
 }

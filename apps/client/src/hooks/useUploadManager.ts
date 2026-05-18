@@ -26,7 +26,8 @@ export function useUploadManager(
     onRejectedRef.current = onRejected;
   });
 
-  const [uppy] = useState(() => {
+  const uppyRef = useRef<Uppy | null>(null);
+  if (uppyRef.current === null) {
     const instance = new Uppy({
       restrictions: {
         maxFileSize: MAX_FILE_SIZE,
@@ -51,13 +52,14 @@ export function useUploadManager(
           url: uploadUrl,
           headers: file.type
             ? ({ 'Content-Type': file.type } as Record<string, string>)
-            : undefined,
+            : {},
         };
       },
     });
 
-    return instance;
-  });
+    uppyRef.current = instance;
+  }
+  const uppy = uppyRef.current;
 
   const [uploads, setUploads] = useState<UploadItem[]>([]);
 
@@ -123,9 +125,10 @@ export function useUploadManager(
 
   useEffect(() => {
     return () => {
-      uppy.destroy();
+      uppyRef.current?.destroy();
+      uppyRef.current = null;
     };
-  }, [uppy]);
+  }, []);
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop(acceptedFiles) {
