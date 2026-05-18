@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { auditApi, type AuditEvent } from '../../lib/api';
+import { useSession } from '../../lib/auth-client';
 import { TopBar } from '../../components/TopBar';
 
 export const Route = createFileRoute('/_app/audit')({
@@ -18,13 +19,28 @@ const ACTION_FILTERS = [
 ] as const;
 type ActionFilter = (typeof ACTION_FILTERS)[number];
 
-const actionColors: Record<string, string> = {
-  upload: '#5A8A7E',
-  share: '#5A7A9E',
-  delete: '#B85A4A',
-  download: '#7A6A9E',
-  rename: '#9E8A5A',
+const FILTER_TO_ACTION: Partial<Record<ActionFilter, string>> = {
+  upload: 'file.upload',
+  share: 'shared-link.create',
+  delete: 'file.trash',
+  download: 'file.download',
+  rename: 'folder.rename',
 };
+
+const actionColors: Record<string, string> = {
+  'file.upload': '#5A8A7E',
+  'file.move': '#9E8A5A',
+  'file.trash': '#B85A4A',
+  'folder.create': '#5A7A9E',
+  'folder.rename': '#9E8A5A',
+  'folder.move': '#9E8A5A',
+  'folder.trash': '#B85A4A',
+  'shared-link.create': '#5A7A9E',
+  'shared-link.resolve': '#7A6A9E',
+  'shared-link.revoke': '#B85A4A',
+};
+
+const displayAction = (action: string) => action.split('.').pop() ?? action;
 
 const PAGE_SIZE = 50;
 
@@ -33,6 +49,8 @@ function AuditPage() {
   const [filter, setFilter] = useState<ActionFilter>('all');
   const [offset, setOffset] = useState(0);
   const [allEvents, setAllEvents] = useState<AuditEvent[]>([]);
+  const { data: session } = useSession();
+  const displayName = session?.user?.name ?? null;
 
   const {
     data: page = [],
@@ -42,7 +60,9 @@ function AuditPage() {
     queryKey: ['audit-events', filter, offset],
     queryFn: () =>
       auditApi.list({
-        ...(filter !== 'all' ? { action: filter } : {}),
+        ...(filter !== 'all'
+          ? { action: FILTER_TO_ACTION[filter] ?? filter }
+          : {}),
         limit: String(PAGE_SIZE),
         offset: String(offset),
       }),
@@ -140,6 +160,12 @@ function AuditPage() {
             <tbody>
               {events.map((event) => {
                 const color = actionColors[event.action] ?? '#8A8278';
+                const fileName =
+                  (event.metadata as { name?: string } | null)?.name ??
+                  (event.fileId ? `${event.fileId.slice(0, 8)}…` : '—');
+                const userLabel =
+                  displayName ??
+                  (event.userId ? `${event.userId.slice(0, 8)}…` : '—');
                 return (
                   <tr key={event.id}>
                     <td className="py-2.75 text-wabi-muted border-wabi-border border-b px-3 font-mono text-[12px]">
@@ -150,14 +176,14 @@ function AuditPage() {
                         className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                         style={{ background: `${color}20`, color }}
                       >
-                        {event.action}
+                        {displayAction(event.action)}
                       </span>
                     </td>
                     <td className="py-2.75 text-wabi-text border-wabi-border border-b px-3 text-[13px]">
-                      {event.fileId ?? '—'}
+                      {fileName}
                     </td>
                     <td className="py-2.75 text-wabi-muted border-wabi-border border-b px-3 text-[13px]">
-                      {event.userId ?? '—'}
+                      {userLabel}
                     </td>
                   </tr>
                 );
