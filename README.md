@@ -67,10 +67,10 @@ bun install
 ### Environment Variables
 
 ```bash
-cp apps/api/src/.env.example apps/api/src/.env
+cp apps/api/.env.example apps/api/.env
 ```
 
-Fill in `apps/api/src/.env`:
+Fill in `apps/api/.env`:
 
 ```env
 PORT=3000
