@@ -11,12 +11,14 @@
     "check-types": "astro check"
   },
   "dependencies": {
+    "@astrojs/check": "^0.9.9",
     "@astrojs/starlight": "^0.39.2",
     "@repo/theme": "workspace:*",
     "@tailwindcss/vite": "^4.3.0",
     "astro": "^6.3.1",
     "sharp": "^0.34.5",
     "starlight-openapi": "^0.25.1",
-    "tailwindcss": "^4.3.0"
+    "tailwindcss": "^4.3.0",
+    "typescript": "^6.0.3"
   }
 }
