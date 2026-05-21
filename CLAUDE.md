@@ -206,21 +206,7 @@ RustFS = local S3-compatible object storage for dev. Bucket must be created on f
 
 Dockerfiles in `apps/api/Dockerfile` and `apps/client/Dockerfile`. Both build with repo root as context. `DATABASE_URL` overridden in `docker-compose.yml` to point at `postgres` service hostname instead of `localhost`.
 
-### Rootless Docker (Fedora/RHEL)
-
-Fedora ships Docker in rootless mode by default. Two host sysctls must be set for `docker compose up` to work:
-
-```bash
-echo "net.ipv4.ip_forward = 1" | sudo tee /etc/sysctl.d/99-rootless-docker.conf
-echo "net.ipv4.ip_unprivileged_port_start = 80" | sudo tee -a /etc/sysctl.d/99-rootless-docker.conf
-sudo sysctl --system
-systemctl --user restart docker
-```
-
-- `ip_forward=1` — without it, every container start prints `IPv4 forwarding is disabled. Networking will not work.` and inter-container DNS/networking is broken.
-- `ip_unprivileged_port_start=80` — the client publishes port 80; rootless `pasta` cannot bind below 1024 by default, and the failure cascades to other ports on the same daemon (e.g. api on 3000 also becomes unreachable from the host).
-
-Restart the daemon with `systemctl --user restart docker` (not `sudo systemctl restart docker` — there is no system-level Docker service in rootless mode).
+> **Fedora/RHEL note:** Use rootful Docker (`sudo systemctl enable --now docker` + add user to `docker` group). Rootless Docker's `pasta` port forwarder breaks testcontainers (`ECONNREFUSED` on `::1` for random high ports) and requires loosening `net.ipv4.ip_unprivileged_port_start` to publish port 80.
 
 ## Testing
 
