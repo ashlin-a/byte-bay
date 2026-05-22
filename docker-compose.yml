@@ -68,6 +68,14 @@ services:
     depends_on:
       - api
 
+  home:
+    build:
+      context: .
+      dockerfile: apps/home/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '8080:80'
+
 volumes:
   postgres_data:
   rustfs_data:
