@@ -14,9 +14,6 @@ src/.env
 .env.test.local
 .env.production.local
 
-# Drizzle migrations metadata
-drizzle/meta/
-
 # Logs
 logs/
 *.log

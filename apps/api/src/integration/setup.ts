@@ -8,7 +8,8 @@ import {
   type StartedTestContainer,
 } from 'testcontainers';
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { readFileSync, readdirSync } from 'node:fs';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
@@ -77,25 +78,11 @@ async function bootstrap(): Promise<TestContext> {
   process.env.AWS_ENDPOINT_URL = `http://localhost:${minioPort}`;
   process.env.AWS_PRESIGN_ENDPOINT_URL = `http://localhost:${minioPort}`;
 
-  // Run migrations via postgres.js directly (drizzle-kit migrate is unreliable per CLAUDE.md).
   // onnotice: ignore — TRUNCATE CASCADE emits NOTICE messages that are harmless noise in tests.
   const sql = postgres(dbUrl, { ssl: false, onnotice: () => {} });
-  const migrationsDir = join(__dirname, '../../drizzle');
-  const migrationFiles = readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
-
-  for (const file of migrationFiles) {
-    const content = readFileSync(join(migrationsDir, file), 'utf8');
-    // Drizzle uses '--> statement-breakpoint' as the separator between SQL statements
-    const statements = content
-      .split('--> statement-breakpoint')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    for (const stmt of statements) {
-      await sql.unsafe(stmt);
-    }
-  }
+  await migrate(drizzle({ client: sql }), {
+    migrationsFolder: join(__dirname, '../../drizzle'),
+  });
 
   // Create MinIO test bucket
   const s3Admin = new S3Client({

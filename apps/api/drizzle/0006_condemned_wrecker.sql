@@ -1,1 +1,0 @@
-ALTER TABLE "files" ADD COLUMN "upload_status" text DEFAULT 'complete' NOT NULL;
