@@ -7,22 +7,23 @@
 
 ## Tech Stack
 
-| Layer                     | Technology                                                        |
-| ------------------------- | ----------------------------------------------------------------- |
-| Runtime & Package Manager | [Bun](https://bun.sh/)                                            |
-| Monorepo Orchestration    | [Turborepo](https://turbo.build/)                                 |
-| Frontend                  | React 19 + Vite 8 (SWC) + TypeScript                              |
-| Routing                   | [TanStack Router v1](https://tanstack.com/router) (file-based)    |
-| Server State              | [TanStack Query v5](https://tanstack.com/query)                   |
-| Styling                   | [Tailwind CSS v4](https://tailwindcss.com/) + Wabi-Sabi theme     |
-| Backend                   | Express 5 + TypeScript + Bun                                      |
-| Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)             |
-| Authentication            | [Better Auth](https://better-auth.com/)                           |
-| File Storage              | AWS S3 / [RustFS](https://rustfs.com/) (local dev)                |
-| Validation                | [Zod v4](https://zod.dev/)                                        |
-| API Testing               | [Bruno](https://www.usebruno.com/) (`@usebruno/cli`)              |
-| Unit & Integration Tests  | Bun test runner + [supertest](https://github.com/ladjs/supertest) |
-| Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged              |
+| Layer                     | Technology                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| Runtime & Package Manager | [Bun](https://bun.sh/)                                                        |
+| Monorepo Orchestration    | [Turborepo](https://turbo.build/)                                             |
+| Frontend                  | React 19 + Vite 7 (SWC) + TypeScript                                          |
+| Docs Site                 | [Astro 6](https://astro.build/) + [Starlight](https://starlight.astro.build/) |
+| Routing                   | [TanStack Router v1](https://tanstack.com/router) (file-based)                |
+| Server State              | [TanStack Query v5](https://tanstack.com/query)                               |
+| Styling                   | [Tailwind CSS v4](https://tailwindcss.com/) + Wabi-Sabi theme                 |
+| Backend                   | Express 5 + TypeScript + Bun                                                  |
+| Database                  | PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)                         |
+| Authentication            | [Better Auth](https://better-auth.com/)                                       |
+| File Storage              | AWS S3 / [RustFS](https://rustfs.com/) (local dev)                            |
+| Validation                | [Zod v4](https://zod.dev/)                                                    |
+| API Testing               | [Bruno](https://www.usebruno.com/) (`@usebruno/cli`)                          |
+| Unit & Integration Tests  | Bun test runner + [supertest](https://github.com/ladjs/supertest)             |
+| Code Quality              | ESLint 9 (Flat Config), Prettier, Husky, lint-staged                          |
 
 ## Project Structure
 
@@ -37,11 +38,12 @@ byte-bay/
 │   │       │   ├── errors.ts   — HttpError base + NotFoundError, GoneError, ConflictError
 │   │       │   └── session.ts  — getSession(res) helper for controllers
 │   │       └── modules/     — feature modules (auth, users, files, folders, …)
-│   └── client/     — React 19 + Vite frontend (:5173)
-│       └── src/
-│           ├── lib/         — auth client, API helpers, TanStack Query client, tokens, focus-trap
-│           ├── routes/      — file-based TanStack Router routes
-│           └── components/  — reusable UI components (Wabi-Sabi themed)
+│   ├── client/     — React 19 + Vite frontend (:5173)
+│   │   └── src/
+│   │       ├── lib/         — auth client, API helpers, TanStack Query client, tokens, focus-trap
+│   │       ├── routes/      — file-based TanStack Router routes
+│   │       └── components/  — reusable UI components (Wabi-Sabi themed)
+│   └── home/       — Astro + Starlight docs site (:4321 dev, :8080 docker)
 └── packages/
     ├── eslint-config/       — shared ESLint flat configs
     ├── typescript-config/   — shared tsconfig bases
@@ -93,7 +95,7 @@ PRESIGNED_URL_TTL=3600
 
 ### With Docker (recommended)
 
-Starts postgres, RustFS, API, and client together:
+Starts postgres, RustFS, API, client, and docs together:
 
 ```bash
 docker compose up --build
@@ -105,11 +107,24 @@ docker compose up --build
 cd apps/api && DATABASE_URL=postgres://postgres:postgres@localhost:5432/bytebay bun run db:migrate
 ```
 
-**RustFS** — create the `bytebay` bucket on first boot at `http://localhost:9001` (credentials: `rustfs` / `rustfs123`).
+**RustFS** — create the `bytebay` bucket on first boot. Two options:
+
+- Web console at `http://localhost:9001` (credentials: `rustfs` / `rustfs123`)
+- One-shot script:
+  ```bash
+  bun -e "
+  import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
+  const s3 = new S3Client({ endpoint: 'http://localhost:9000', region: 'us-east-1',
+    credentials: { accessKeyId: 'rustfs', secretAccessKey: 'rustfs123' }, forcePathStyle: true });
+  await s3.send(new CreateBucketCommand({ Bucket: 'bytebay' }));"
+  ```
+
+The bucket lives in the `rustfs_data` docker volume — only re-create after `docker compose down -v`.
 
 | Service    | URL                   |
 | ---------- | --------------------- |
 | Client     | http://localhost:80   |
+| Docs       | http://localhost:8080 |
 | API        | http://localhost:3000 |
 | PostgreSQL | localhost:5432        |
 | RustFS S3  | http://localhost:9000 |
@@ -126,6 +141,7 @@ bun dev              # from repo root
 
 - Client: `http://localhost:5173`
 - API: `http://localhost:3000`
+- Docs: `http://localhost:4321`
 - Vite proxies all `/api/*` requests to the API automatically.
 
 ## Commands
