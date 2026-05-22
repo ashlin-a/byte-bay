@@ -1,7 +1,7 @@
 {
   "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
-    /* ... keep the default Vite settings ... */
+    "noEmit": true
   },
   "include": ["vite.config.ts"]
 }
